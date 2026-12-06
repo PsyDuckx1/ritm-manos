@@ -1,7 +1,7 @@
 {
-  "name": "RITM",
-  "short_name": "RITM",
-  "description": "Your training, nutrition and recovery in one rhythm",
+  "name": "Ritm Manos",
+  "short_name": "Ritm Manos",
+  "description": "App de treino offline em português",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
