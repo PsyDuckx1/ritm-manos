@@ -28,6 +28,7 @@ import { exerciseMuscleSnapshot, loadOfWorkouts, MUSCLES, MUSCLE_NAME, normalize
 import { parseImport, mergeImport } from './lib/import-csv.js'
 import { importHevyData, HevyApiError, HEVY_DEV_SETTINGS, mergeHevyRoutines } from './lib/import-hevy.js'
 import { buildPlanBundle, parsePlan, mergePlan, printPlan, planPrintHTML } from './lib/plan-share.js'
+import { encodePlanCode, decodePlanCode, listPlansOf, activePlanOf, switchPlan, createPlan, renamePlan, deletePlan, importPlanAsNew } from './lib/plans.js'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { exerciseHistory } from './lib/exercise-history.js'
 import { policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, weightIncrement } from './lib/progression.js'
@@ -1905,14 +1906,183 @@ export const effortPickerSheet = (kind, value, onPick) =>
 /* ============================ share / print / import a plan ============================ */
 export const planToolsSheet = () => ui().openSheet(close => <PlanTools close={close} />)
 
+export const newPlanSheet = () => ui().openSheet(close => <NewPlanSheet close={close} />)
+
+function NewPlanSheet({ close }) {
+  const [name, setName] = useState('')
+  const submit = () => {
+    const clean = name.trim()
+    if (!clean) { toast(t('Enter a plan name')); return }
+    update(s => createPlan(s, clean, {}, t('My plan')))
+    close()
+    toast(t('Plan created: {0}', clean))
+  }
+  return <>
+    <h3>{t('New training plan')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('Create a separate weekly plan without losing your current routines.')}</div>
+    <input
+      className="input"
+      type="text"
+      placeholder={t('e.g. Arthur’s plan')}
+      value={name}
+      onChange={e => setName(e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter') submit() }}
+      maxLength={50}
+      autoFocus
+    />
+    <div style={{ height: 14 }} />
+    <Button variant="primary" icon="plus" onClick={submit}>{t('Create plan')}</Button>
+  </>
+}
+
+function RenamePlanSheet({ plan, close }) {
+  const [name, setName] = useState(plan.name)
+  const submit = () => {
+    const clean = name.trim()
+    if (!clean) { toast(t('Enter a plan name')); return }
+    update(s => renamePlan(s, plan.id, clean, t('My plan')))
+    close()
+    toast(t('Plan renamed'))
+  }
+  return <>
+    <h3>{t('Rename plan')}</h3>
+    <input
+      className="input"
+      type="text"
+      value={name}
+      onChange={e => setName(e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter') submit() }}
+      maxLength={50}
+      autoFocus
+    />
+    <div style={{ height: 14 }} />
+    <Button variant="primary" onClick={submit}>{t('Save')}</Button>
+  </>
+}
+
+export const planSwitcherSheet = () => ui().openSheet(close => <PlanSwitcher close={close} />)
+
+function PlanSwitcher({ close }) {
+  const st = useStore(s => s.S)
+  const plans = listPlansOf(st, t('My plan'))
+  return <>
+    <h3>{t('Training plans')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('Switch between your plans anytime without losing your routines.')}</div>
+    <div className="list" style={{ marginBottom: 14 }}>
+      {plans.map(p => {
+        const rCount = (p.routines || []).length
+        const dCount = Object.values(p.week || {}).filter(ids => ids?.length).length
+        return <div
+          key={p.id}
+          className="item"
+          style={p.active ? { borderColor: 'var(--acc)' } : undefined}
+          onClick={() => {
+            if (!p.active) {
+              update(s => switchPlan(s, p.id, t('My plan')))
+              toast(t('Switched to “{0}”', p.name))
+            }
+            close()
+          }}
+        >
+          <span className="lrow-i" style={p.active ? { background: 'var(--acc)', color: 'var(--on-acc)' } : undefined}>
+            <Icon name={p.active ? 'check' : 'calendar'} />
+          </span>
+          <div className="grow">
+            <div className="tt">{p.name}</div>
+            <div className="ss">{routineCount(rCount)} · {t('{0} training days planned', dCount)}</div>
+          </div>
+          <div className="row" style={{ gap: 4 }}>
+            <button
+              className="iconbtn"
+              style={{ width: 30, height: 30, fontSize: 14 }}
+              aria-label={t('Rename plan')}
+              onClick={ev => { ev.stopPropagation(); ui().openSheet(c => <RenamePlanSheet plan={p} close={c} />) }}
+            ><Icon name="pencil" /></button>
+            {plans.length > 1 && (
+              <button
+                className="iconbtn"
+                style={{ width: 30, height: 30, fontSize: 14, color: 'var(--red)' }}
+                aria-label={t('Delete plan')}
+                onClick={ev => {
+                  ev.stopPropagation()
+                  confirmSheet({
+                    title: t('Delete plan?'),
+                    message: t('“{0}” and its routines will be removed.', p.name),
+                    confirmText: t('Delete'),
+                    danger: true,
+                    onConfirm: () => {
+                      update(s => deletePlan(s, p.id, t('My plan')))
+                      toast(t('Plan deleted'))
+                    },
+                  })
+                }}
+              ><Icon name="trash" /></button>
+            )}
+          </div>
+        </div>
+      })}
+    </div>
+    <Button variant="primary" icon="plus" onClick={() => { close(); newPlanSheet() }}>{t('New training plan')}</Button>
+  </>
+}
+
+export const planCodeImportSheet = () => ui().openSheet(close => <PlanCodeImport close={close} />)
+
+function PlanCodeImport({ close }) {
+  const st = useStore(s => s.S)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async () => {
+    if (!code.trim()) { toast(t('Paste a plan code first')); return }
+    setBusy(true)
+    try {
+      const bundle = await decodePlanCode(code, st.unit || 'kg')
+      close()
+      planImportSheet(bundle)
+    } catch (e) {
+      toast(t('Import failed: {0}', e.message))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return <>
+    <h3>{t('Paste a friend’s code')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('Paste the RITM code sent by your friend (works 100% offline, no server needed).')}</div>
+    <textarea
+      className="input"
+      rows={4}
+      placeholder="RITM1:..."
+      value={code}
+      onChange={e => setCode(e.target.value)}
+      style={{ fontFamily: 'monospace', fontSize: 12, resize: 'vertical' }}
+      autoFocus
+    />
+    <div style={{ height: 14 }} />
+    <Button variant="primary" onClick={submit} disabled={busy}>{t('Import code')}</Button>
+  </>
+}
+
 function PlanTools({ close }) {
   const st = useStore(s => s.S)
   const user = useStore(s => s.user)
   const fileRef = useRef(null)
   const hasRoutines = (st.routines || []).some(r => r.ex && r.ex.length)
+  const activePlan = activePlanOf(st, t('My plan'))
+
+  const copyCode = async () => {
+    try {
+      const bundle = buildPlanBundle(st, activePlan?.name || (st.displayName || user?.name ? t('{0}’s plan', st.displayName || user?.name) : ''))
+      const code = await encodePlanCode(bundle)
+      await copyText(code)
+      close()
+      toast(t('Plan code copied — send it via WhatsApp!'))
+    } catch (e) {
+      toast(t('Could not copy code'))
+    }
+  }
 
   const exportFile = async () => {
-    const bundle = buildPlanBundle(st, user?.name ? t('{0}’s plan', user.name) : '')
+    const bundle = buildPlanBundle(st, activePlan?.name || (user?.name ? t('{0}’s plan', user.name) : ''))
     const json = JSON.stringify(bundle, null, 2)
     const name = 'opengym-plan-' + todayISO() + '.json'
     if (MOBILE) { try { await shareExport(json, name) } catch (e) { /* dismissed */ } close(); return }
@@ -1932,20 +2102,21 @@ function PlanTools({ close }) {
 
   return <>
     <h3>{t('Share your plan')}</h3>
-    <div className="muted small" style={{ marginBottom: 16 }}>{t('Send your routines to a friend, or put your week on paper.')}</div>
-    <Button variant="primary" icon="upload" onClick={exportFile} disabled={!hasRoutines}>{t('Export plan file')}</Button>
-    <div className="dim small" style={{ margin: '7px 2px 0', lineHeight: 1.4 }}>{t('A small file a friend imports into their own openGym — routines only, none of your workouts or weigh-ins.')}</div>
+    <div className="muted small" style={{ marginBottom: 14 }}>{t('Send your routines to a friend, or put your week on paper.')}</div>
+    <Button variant="primary" icon="copy" onClick={copyCode} disabled={!hasRoutines}>{t('Copy plan code (WhatsApp)')}</Button>
+    <div className="dim small" style={{ margin: '7px 2px 0', lineHeight: 1.4 }}>{t('Generates a compact offline code you can paste in WhatsApp — no server or file needed.')}</div>
     <div style={{ height: 12 }} />
+    <Button variant="tinted" icon="upload" onClick={exportFile} disabled={!hasRoutines}>{t('Export plan file')}</Button>
+    <div style={{ height: 8 }} />
     <Button variant="tinted" icon="download" onClick={() => {
       close()
-      // Web: the browser's print dialog (→ Save as PDF). Mobile: the OS print flow via the
-      // native Print plugin — Android WebView has no window.print(). Same printable HTML both ways.
-      if (MOBILE) printHtml(planPrintHTML(st, user?.name || ''), t('Weekly Training Plan')).catch(() => { /* dismissed */ })
-      else printPlan(st, user?.name || '')
+      if (MOBILE) printHtml(planPrintHTML(st, st.displayName || user?.name || ''), t('Weekly Training Plan')).catch(() => { /* dismissed */ })
+      else printPlan(st, st.displayName || user?.name || '')
     }} disabled={!hasRoutines}>{t('Print / Save as PDF')}</Button>
-    <div className="dim small" style={{ margin: '7px 2px 0', lineHeight: 1.4 }}>{t('A clean one-page-per-plan printout — no exercise ever splits across a page.')}</div>
     {!hasRoutines && <div className="dim small" style={{ margin: '12px 2px 0' }}>{t('Add an exercise to a routine first — an empty plan has nothing to share.')}</div>}
     <h4 className="sec">{t('Got a plan from a friend?')}</h4>
+    <Button variant="primary" icon="link" onClick={() => { close(); planCodeImportSheet() }}>{t('Paste a friend’s code')}</Button>
+    <div style={{ height: 8 }} />
     <Button variant="ghost" icon="folder" onClick={() => fileRef.current?.click()}>{t('Import a plan file')}</Button>
     <input ref={fileRef} type="file" accept="application/json,.json" onChange={pickFile} hidden />
   </>
@@ -1954,8 +2125,18 @@ function PlanTools({ close }) {
 export const planImportSheet = bundle => ui().openSheet(close => <PlanImport bundle={bundle} close={close} />)
 
 function PlanImport({ bundle, close }) {
+  const [mode, setMode] = useState('new') // 'new' | 'merge'
+  const [planName, setPlanName] = useState(bundle.name || t('Imported plan'))
   const [schedule, setSchedule] = useState(false)
   const apply = () => {
+    if (mode === 'new') {
+      const clean = planName.trim() || bundle.name || t('Imported plan')
+      update(s => importPlanAsNew(s, bundle, clean, t('My plan')))
+      close()
+      toast(t('Created new plan “{0}”', clean))
+      nav('/plan')
+      return
+    }
     update(s => mergePlan(s, bundle, { schedule }))
     close()
     toast(t(bundle.routineCount === 1 ? 'Added {0} routine to your plan' : 'Added {0} routines to your plan', bundle.routineCount))
@@ -1970,17 +2151,28 @@ function PlanImport({ bundle, close }) {
         ? ' · ' + t(bundle.scheduledDays === 1 ? 'scheduled on {0} day' : 'scheduled on {0} days', bundle.scheduledDays)
         : ''}
     </div>
-    <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('These are added as new routines — nothing you already have is changed.')}</div>
     {bundle.dropped > 0 && <div className="small" style={{ color: 'var(--yellow)', marginBottom: 14, lineHeight: 1.4 }}>
       {t(bundle.dropped === 1
         ? '{0} exercise in the file isn’t in your library and was left out.'
-        : '{0} exercises in the file aren’t in your library and were left out.', bundle.dropped)}
+        : '{0} exercises in the file aren’t in your library and was left out.', bundle.dropped)}
     </div>}
-    {bundle.scheduledDays > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', borderBottom: '1px solid var(--sep)', marginBottom: 16, gap: 12 }}>
-      <div><div className="tt" style={{ fontSize: 15 }}>{t('Use this weekly schedule')}</div><div className="small dim">{t('Replaces your current Mon–Sun assignments.')}</div></div>
-      <Switch checked={schedule} onChange={setSchedule} />
-    </div>}
-    <Button variant="primary" onClick={apply}>{t('Add to my plan')}</Button>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+      <Button size="sm" variant={mode === 'new' ? 'primary' : undefined} onClick={() => setMode('new')}>{t('Create as new plan')}</Button>
+      <Button size="sm" variant={mode === 'merge' ? 'primary' : undefined} onClick={() => setMode('merge')}>{t('Add to current plan')}</Button>
+    </div>
+    {mode === 'new' ? <>
+      <div className="dim small" style={{ marginBottom: 8, lineHeight: 1.4 }}>{t('Keeps your current plan untouched so you can switch between them anytime.')}</div>
+      <label className="small muted" style={{ display: 'block', marginBottom: 4 }}>{t('New plan name')}</label>
+      <input className="input" type="text" value={planName} onChange={e => setPlanName(e.target.value)} maxLength={50} />
+      <div style={{ height: 14 }} />
+    </> : <>
+      <div className="dim small" style={{ marginBottom: 14, lineHeight: 1.4 }}>{t('These are added as new routines — nothing you already have is changed.')}</div>
+      {bundle.scheduledDays > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', borderBottom: '1px solid var(--sep)', marginBottom: 16, gap: 12 }}>
+        <div><div className="tt" style={{ fontSize: 15 }}>{t('Use this weekly schedule')}</div><div className="small dim">{t('Replaces your current Mon–Sun assignments.')}</div></div>
+        <Switch checked={schedule} onChange={setSchedule} />
+      </div>}
+    </>}
+    <Button variant="primary" onClick={apply}>{mode === 'new' ? t('Create new training plan') : t('Add to my plan')}</Button>
     <div style={{ height: 8 }} />
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>

@@ -2,7 +2,8 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { DAYN, weekOrder, weekStartOf, uid, exCount, routineCount } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
-import { dayAssignSheet, dayAddRoutineSheet, starterPlanSheet, planToolsSheet, confirmSheet } from '../sheets.jsx'
+import { dayAssignSheet, dayAddRoutineSheet, starterPlanSheet, planToolsSheet, planSwitcherSheet, newPlanSheet, confirmSheet } from '../sheets.jsx'
+import { activePlanOf, listPlansOf } from '../lib/plans.js'
 import Icon from '../components/Icon.jsx'
 import RitmBrand from '../components/RitmBrand.jsx'
 import { Button } from '../components/ui.jsx'
@@ -56,10 +57,50 @@ export default function Plan() {
     onConfirm: () => update(s => { deleteRoutine(s, r.id) })
   })
 
+  const activePlan = activePlanOf(S, t('My plan'))
+  const totalPlans = listPlansOf(S, t('My plan')).length
+
   return <div className="ritm-plan-page">
     <div className="hdr">
       <div><RitmBrand compact /><h1>{t('Training plan')}</h1><div className="sub">{t('Your weekly routine')}</div></div>
       <button className="iconbtn" onClick={planToolsSheet} aria-label={t('Share your plan')} title={t('Share your plan')}><Icon name="upload" /></button>
+    </div>
+    <div className="row between" style={{ gap: 8, marginBottom: 12 }}>
+      <button
+        type="button"
+        onClick={planSwitcherSheet}
+        style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          padding: '10px 14px',
+          borderRadius: 14,
+          border: '1px solid var(--sep)',
+          background: 'var(--card)',
+          color: 'var(--label)',
+          fontWeight: 600,
+          fontSize: 15,
+          cursor: 'pointer',
+        }}
+      >
+        <span className="row" style={{ gap: 8, minWidth: 0 }}>
+          <Icon name="calendar" style={{ color: 'var(--acc)', flexShrink: 0 }} />
+          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{activePlan.name}</span>
+          {totalPlans > 1 && <span className="dim small" style={{ fontWeight: 500 }}>({totalPlans})</span>}
+        </span>
+        <Icon name="chevronDown" className="dim" />
+      </button>
+      <button
+        className="iconbtn"
+        style={{ width: 42, height: 42, borderRadius: 14, flexShrink: 0 }}
+        onClick={newPlanSheet}
+        aria-label={t('New training plan')}
+        title={t('New training plan')}
+      >
+        <Icon name="plus" />
+      </button>
     </div>
     <section className="ritm-program-hero"><div><span className="ritm-eyebrow">{t('Training plan')}</span><h2>{t('Your week, your rhythm')}</h2><div className="ritm-program-counts"><div><strong>{S.routines.length}</strong><span>{t('Routines')}</span></div><div><strong>{Object.values(S.week).filter(ids => ids?.length).length}</strong><span>{t('Training days')}</span></div></div><Button variant="primary" icon="plus" onClick={addRoutine}>{t('Create a routine')}</Button></div><Icon name="calendar" /></section>
     {showCoach && <button className="coach-cta" onClick={() => nav('/coach')}>
