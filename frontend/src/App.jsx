@@ -1,4 +1,3 @@
-import { useNutritionReminders } from './lib/personal/use-nutrition-reminders.js'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
@@ -32,8 +31,6 @@ import { openDeviceLinkRedeem } from './components/Passkeys.jsx'
 import Login from './views/Login.jsx'
 import MobileOnboarding from './views/MobileOnboarding.jsx'
 import Home from './views/Home.jsx'
-import Nutrition from './views/Nutrition.jsx'
-import AnalysisExport from './views/AnalysisExport.jsx'
 import CheckIn from './views/CheckIn.jsx'
 import Plan from './views/Plan.jsx'
 import RoutineEdit from './views/RoutineEdit.jsx'
@@ -49,14 +46,7 @@ import AppProtection from './views/AppProtection.jsx'
 import PersonalHealth from './views/PersonalHealth.jsx'
 import { useHealthSync } from './lib/personal/use-health-sync.js'
 import Admin from './views/Admin.jsx'
-import CoachChat from './views/CoachChat.jsx'
-import CoachIntake from './views/CoachIntake.jsx'
-import CoachSetup from './views/CoachSetup.jsx'
-import Assistant from './views/Assistant.jsx'
-import PersonalUpdates from './views/PersonalUpdates.jsx'
 import Creators from './views/Creators.jsx'
-import PersonalUpdateBanner from './components/PersonalUpdateBanner.jsx'
-import { useUpdateChecks } from './lib/personal/use-updates.js'
 
 // last known scrollY per route, so back-navigation can put the page where it was
 const scrollPositions = new Map()
@@ -87,7 +77,6 @@ function Shell() {
   const navType = useNavigationType()
   const { S, user, ready } = useStore()
   useHealthSync(ready)
-  useUpdateChecks(ready)
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds). Page-level,
   // so it is applied here on load and on change rather than at each beep.
   useEffect(() => { setPlayOnSilent(!!S.soundOnSilent) }, [S.soundOnSilent])
@@ -96,7 +85,6 @@ function Shell() {
   const isGuest = useStore(s => s.isGuest())
   const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
-  useNutritionReminders(ready, S, navigate, langV)
   useEffect(() => { setNav(navigate) }, [navigate])
   const lastEditPath = useRef(loc.pathname)
   // Any in-app route exit, browser back included, returns to the persisted draft and asks for a
@@ -191,15 +179,11 @@ function Shell() {
     <>
       {/* keyed on the route: a view that throws is contained, and switching tabs
           re-mounts the boundary, so the tab bar is always a way out */}
-      {authed && !needsMobileOnboarding && <PersonalUpdateBanner />}
       <div id="app" className="vfade" key={loc.pathname}>
         <ErrorBoundary>
           {!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : (
             <Routes>
               <Route path="/home" element={<Home />} />
-              <Route path="/nutrition" element={<Nutrition />} />
-              <Route path="/analysis" element={<AnalysisExport />} />
-              <Route path="/weekly" element={<AnalysisExport />} />
               <Route path="/health" element={<PersonalHealth />} />
               {/* Gym check-in — switched off in Settings, the route falls through to the
                   catch-all redirect below. */}
@@ -214,17 +198,8 @@ function Shell() {
               <Route path="/structural-balance" element={<StructuralBalance />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/profile" element={<Profile />} />
-              <Route path="/updates" element={<PersonalUpdates />} />
               <Route path="/creators" element={<Creators />} />
               <Route path="/protection" element={<AppProtection />} />
-              {/* The Coach screens gate themselves on the instance config; the routes exist
-                  unconditionally so a deep link from a notification lands somewhere sane
-                  rather than on the catch-all. */}
-              <Route path="/coach" element={<CoachChat />} />
-              <Route path="/assistant" element={<Assistant />} />
-              <Route path="/coach/intake" element={<CoachIntake />} />
-              <Route path="/coach/proposal" element={<Navigate to="/coach" replace />} />
-              <Route path="/coach/setup" element={<CoachSetup />} />
               <Route path="/admin" element={user?.admin ? <Admin /> : <Navigate to="/home" replace />} />
               <Route path="*" element={<Navigate to="/home" replace />} />
             </Routes>

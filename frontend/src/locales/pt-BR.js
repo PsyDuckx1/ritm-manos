@@ -1167,4 +1167,10 @@ export default {
   'Keeps your current plan untouched so you can switch between them anytime.': 'Mantém seu plano atual intacto para você alternar entre os dois quando quiser.',
   'New plan name': 'Nome do novo plano',
   'Create new training plan': 'Criar novo plano de treino',
+  'History · {0}': 'Histórico · {0}',
+  'Include bar': 'Com barra',
+  'Plates only': 'Só anilhas',
+  'About bar weight': 'Sobre o peso da barra',
+  'The weight includes the bar itself (e.g. 20 kg bar + 20 kg per side = 60 kg).': 'O peso digitado inclui a barra (ex.: barra de 20 kg + 20 kg de cada lado = 60 kg).',
+  'Ignores the bar and counts only the plates you load (e.g. 10 kg per side = 20 kg).': 'Ignora o peso da barra e conta apenas as anilhas colocadas (ex.: 10 kg de cada lado = 20 kg).',
 }

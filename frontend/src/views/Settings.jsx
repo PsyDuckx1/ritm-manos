@@ -262,13 +262,6 @@ export default function Settings() {
     </Section>}
     {!user && !DEMO && !MOBILE && <p className="sect-f" style={{ marginTop: -18, marginBottom: 22 }}>{t('Guest mode — data lives only in this browser.')}</p>}
 
-    {/* ---------- the Coach on a phone: through the paired server, or with the user's own key ---------- */}
-    {MOBILE && <Section title={t('AI Coach')}>
-      <Row icon="sparkles" iconTint="var(--acc)" title={t('AI Coach')} accessory="chevron"
-        subtitle={coachLocal?.mode === 'server' ? t('Runs on your openGym server') : coachLocal?.mode === 'byok' ? t('Runs on this phone with your own API key') : t('Off — choose how the Coach should run.')}
-        onClick={() => nav('/coach/setup')} />
-    </Section>}
-
     {/* ---------- my profile ---------- */}
     <Section title={t('My profile')}>
       <Row icon="personCircle" iconTint="var(--acc)" title={S.displayName?.trim() || t('My profile')}
@@ -514,7 +507,6 @@ export default function Settings() {
         subtitle={t('Pull your history with a Hevy Pro API key')}
         accessory="chevron" onClick={importFromHevy} />
       <Row icon="upload" iconTint="var(--blue)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
-      <Row icon="download" iconTint="var(--teal)" title={t('Analysis report')} subtitle={t('Training, nutrition and recovery in one file')} accessory="chevron" onClick={() => nav('/analysis')} />
       <Row icon="download" iconTint="var(--blue)" title={t('Export backup (JSON)')} subtitle={hasMedia ? t('Without photos and videos') : undefined} accessory="chevron" onClick={doExport} />
       {hasMedia && <Row icon="download" iconTint="var(--blue)" title={t('Export with photos & videos (.zip)')} accessory="chevron" onClick={doExportZip} />}
       {hasMedia && <MediaRow />}
@@ -539,7 +531,6 @@ export default function Settings() {
     </Section>}
 
     <Section title="RITM">
-      <Row icon="download" iconTint="var(--acc)" title={t('RITM updates')} accessory="chevron" onClick={() => nav('/updates')} />
       <Row icon="sparkles" iconTint="var(--teal)" title={t('Creators')} accessory="chevron" onClick={() => nav('/creators')} />
     </Section>
   </div>

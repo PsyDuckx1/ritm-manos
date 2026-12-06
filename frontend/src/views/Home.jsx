@@ -185,10 +185,6 @@ export default function Home() {
       </div>
     </div>
 
-    <button className="ritm-home-assistant" onClick={() => nav('/assistant')}>
-      <span className="ritm-assistant-orb" aria-hidden="true" /><div><strong>{t('RITM assistant')}</strong><span>{t('Your training, nutrition and recovery companion')}</span></div><span className="ritm-assistant-open">{t('Open assistant')}<Icon name="chevronRight" /></span>
-    </button>
-
     <div className="card ritm-home-health">
       <div className="ritm-section-heading"><div><span className="ritm-eyebrow">{t('Recovery signals')}</span><h2>{t('Watch & recovery')}</h2></div><Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={() => nav('/health')}>{t(S.health?.config?.origins?.length ? 'Details' : 'Connect watch data')}</Button></div>
       {S.health?.config?.origins?.length ? <HealthDayCards health={S.health} date={todayISO()} compact /> : <p className="small muted">{t('Steps, sleep and energy from the sources you choose. Missing values stay unknown.')}</p>}

@@ -73,7 +73,7 @@ const gainedWorkoutMedia = (prev, next) => {
   return workoutMediaHashes(next).some(h => !had.has(h))
 }
 export const DEF = {
-  unit: 'kg', restSec: 90, restPauseSec: 15, sound: true, soundOnSilent: false, timerFlash: false, timedSetOvertime: false, keepAwake: true, weighIn: false, lang: 'pt-BR',
+  unit: 'kg', restSec: 90, restPauseSec: 15, sound: true, soundOnSilent: false, timerFlash: false, timedSetOvertime: false, keepAwake: true, weighIn: false, platesOnly: false, lang: 'pt-BR',
   theme: 'dark', accent: 'lime', body: 'male', displayName: '', age: null, targetW: null, heightCm: null, bodyFatPct: null, weightGoalMode: null, onboardingDone: false,
   bodyweight: [], routines: [], week: {}, dayPlan: {}, plans: [], activePlanId: null,
   exWeights: {}, workouts: [], active: null, customEx: [], gifSize: 'full',

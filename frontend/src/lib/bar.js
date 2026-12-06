@@ -37,7 +37,7 @@ export const defaultBarWeight = (eq, unit) =>
  * what means "use the default for this bar type" — which is why the editor clears the key
  * rather than writing a 0 when you ask for the default back.
  */
-export const isNoBar = (S, exId) => (S?.barWeights || {})[exId] === 0
+export const isNoBar = (S, exId) => S?.platesOnly === true || (S?.barWeights || {})[exId] === 0
 
 /** True when the user has set their own bar weight for this exercise — including "no bar". */
 export const hasBarOverride = (S, exId) => {

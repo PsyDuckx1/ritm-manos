@@ -1631,7 +1631,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     }
   }
   return <>
-    <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
+    <div className="row between" style={{ gap: 8, alignItems: 'center', marginBottom: 8 }}>
+      <h3 className={exerciseNameClass(ex)} style={{ margin: 0 }}>{exerciseNameFor(ex)}</h3>
+      <Button size="sm" variant="ghost" icon="history" onClick={() => exerciseHistorySheet(ex.id)}>{t('History')}</Button>
+    </div>
     <Media ex={ex} />
     {/* The same tags the exercise detail sheet shows, secondaries included: choosing what goes
         into a plan is exactly when "what else does this hit" matters, and until now that was
@@ -2538,9 +2541,8 @@ export function WorkoutRow({ w, onClick }) {
 // `routineIds` accepts `string | string[] | null` — `[r.id]` for one routine,
 // `effectiveRoutineIds(...)` for today's planned session, `[]` / null for explicit freestyle.
 export function startFlow(routineIds) {
-  // Weigh-in prompt before starting is off by default; weight tracking lives in Profile.
-  if (S().weighIn !== true) { beginWorkout(routineIds, null); return }
-  bwSheet({ required: true, onDone: bw => beginWorkout(routineIds, bw) })
+  // Body weight is managed exclusively inside Profile; workouts always start immediately.
+  beginWorkout(routineIds, null)
 }
 export function beginWorkout(routineIds, bw) {
   const st = S()
@@ -2815,7 +2817,10 @@ function ExerciseNote({ entryIdx, close }) {
   }
 
   return <>
-    <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
+    <div className="row between" style={{ gap: 8, alignItems: 'center', marginBottom: 8 }}>
+      <h3 className={exerciseNameClass(ex)} style={{ margin: 0 }}>{exerciseNameFor(ex)}</h3>
+      <Button size="sm" variant="ghost" icon="history" onClick={() => exerciseHistorySheet(ex.id)}>{t('History')}</Button>
+    </div>
     <div className="small muted" style={{ marginBottom: 6 }}>{t('This session')}</div>
     <textarea ref={noteRef} className="input" rows={3} maxLength={NOTE_MAX} value={note}
       placeholder={t('How it went, what to change — kept with today’s workout.')}

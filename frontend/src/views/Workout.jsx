@@ -6,7 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
 import { exOr, betterWeight } from '../lib/exercises.js'
-import { usesBar } from '../lib/bar.js'
+import { usesBar, isNoBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
 import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, freestyleConfig, defaultConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, stepEffort, capEffort, cascadeWeight, insertWarmupRow, removeRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf } from '../lib/history.js'
 import { fmtNum, fmtPlate, exerciseNameText, fmtDate, todayISO, exCount, DAYN, weekOrder, weekStartOf } from '../lib/format.js'
@@ -170,6 +170,7 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const working = useUI(s => s.work)
+  const [barHelpOpen, setBarHelpOpen] = useState(false)
   const entry = S.active.entries[entryIdx]
   // Drops/bursts mutate the row in place — same card, not a new set with its own long rest.
   // A planned exercise (see the exercise's "Intensifier" config) arrives with these already
@@ -576,6 +577,7 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
       <div className="row" style={{ gap: 2, flex: 'none' }}>
         {entry.note && <button className="iconbtn" aria-label={t('Note')} title={t('Note')} style={{ color: 'var(--acc)' }}
           onClick={() => exerciseNoteSheet(entryIdx)}><Icon name="pencil" /></button>}
+        <button className="iconbtn" aria-label={t('History')} title={t('History')} onClick={() => exerciseHistorySheet(entry.id)}><Icon name="history" /></button>
         <button className="iconbtn" aria-label={t('More')} title={t('More')} onClick={openMore}><Icon name="more" /></button>
       </div>
     </div>
@@ -604,6 +606,15 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
       {(ex.tg || ex.bp) && <span className="tag">{t(MUSCLE_NAME[ex.tg] || ex.tg || ex.bp)}</span>}
       {ex.eq && <span className="tag">{t(ex.eq)}</span>}
       {best > 0 && <span className="tag nocap">{t('Best:')} {fmtNum(best)} {S.unit}</span>}
+      <button
+        type="button"
+        className="tag acc nocap"
+        style={{ cursor: 'pointer', border: '1px solid color-mix(in srgb, var(--acc) 45%, transparent)' }}
+        onClick={() => exerciseHistorySheet(entry.id)}
+      >
+        <Icon name="history" />
+        {last ? t('History · {0}', fmtDate(last.d, true)) : t('Weight history')}
+      </button>
     </div>
     {/* Three notes can apply to one exercise and they are not interchangeable, so each keeps its
         own line and its own icon: the plan's instruction (cfg.note, from the routine), the
@@ -625,6 +636,88 @@ function ExerciseBlock({ entryIdx, compact, dense, editing, onToggle, onToggleSi
     </button>}
     </>}
     <div className="card" style={{ marginTop: 10, marginBottom: 0 }}>
+      {!cardio && !timed && usesBar(ex) && (() => {
+        const noBar = isNoBar(S, entry.id)
+        const setBarMode = includeBar => update(s => {
+          s.platesOnly = !includeBar
+          if (s.barWeights && entry.id in s.barWeights) delete s.barWeights[entry.id]
+        })
+        return (
+          <div style={{ marginBottom: 10, paddingBottom: 10, borderBottom: '1px solid var(--sep)' }}>
+            <div className="row between" style={{ gap: 6, alignItems: 'center' }}>
+              <div className="row" style={{ gap: 6, alignItems: 'center' }}>
+                <button
+                  type="button"
+                  onClick={() => setBarMode(true)}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    border: !noBar ? '1px solid var(--acc)' : '1px solid var(--sep)',
+                    background: !noBar ? 'color-mix(in srgb, var(--acc) 16%, transparent)' : 'transparent',
+                    color: !noBar ? 'var(--acc)' : 'var(--label-2)',
+                  }}
+                >{t('Include bar')}</button>
+                <button
+                  type="button"
+                  onClick={() => setBarMode(false)}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    border: noBar ? '1px solid var(--acc)' : '1px solid var(--sep)',
+                    background: noBar ? 'color-mix(in srgb, var(--acc) 16%, transparent)' : 'transparent',
+                    color: noBar ? 'var(--acc)' : 'var(--label-2)',
+                  }}
+                >{t('Plates only')}</button>
+              </div>
+              <button
+                type="button"
+                aria-label={t('About bar weight')}
+                aria-expanded={barHelpOpen}
+                onClick={() => setBarHelpOpen(o => !o)}
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: 999,
+                  border: barHelpOpen ? '1.5px solid var(--acc)' : '1px solid var(--sep)',
+                  background: barHelpOpen ? 'color-mix(in srgb, var(--acc) 16%, transparent)' : 'rgba(255,255,255,0.05)',
+                  color: barHelpOpen ? 'var(--acc)' : 'var(--label-2)',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >?</button>
+            </div>
+            {barHelpOpen && (
+              <div
+                role="note"
+                style={{
+                  marginTop: 8,
+                  padding: '9px 11px',
+                  borderRadius: 11,
+                  background: 'rgba(10, 14, 19, 0.92)',
+                  border: '1px solid color-mix(in srgb, var(--acc) 45%, transparent)',
+                  fontSize: 12,
+                  lineHeight: 1.5,
+                  color: 'var(--label)',
+                }}
+              >
+                <div><strong>{t('Include bar')}:</strong> {t('The weight includes the bar itself (e.g. 20 kg bar + 20 kg per side = 60 kg).')}</div>
+                <div style={{ marginTop: 4 }}><strong>{t('Plates only')}:</strong> {t('Ignores the bar and counts only the plates you load (e.g. 10 kg per side = 20 kg).')}</div>
+              </div>
+            )}
+          </div>
+        )
+      })()}
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their
           columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell */}
       <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className="r-sp">{col2.hd}</span>}{col3 && <span className="eff-sp">{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
@@ -1375,7 +1468,21 @@ function ActiveWorkout() {
         })}
       </div>
     ) : <>
-      <div className="muted small" style={{ marginBottom: 6 }}>{isSuperset ? t('Superset {0} / {1}', unitIdx + 1, units.length) : t('Exercise {0} / {1}', unitIdx + 1, units.length)}</div>
+      <div className="row between" style={{ marginBottom: 8, gap: 8, alignItems: 'center' }}>
+        {units.length > 1 ? (
+          <Button size="sm" variant="ghost" icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)} style={{ paddingInline: 6 }}>
+            {t('Previous')}
+          </Button>
+        ) : <span />}
+        <span className="muted small" style={{ fontWeight: 500 }}>
+          {isSuperset ? t('Superset {0} / {1}', unitIdx + 1, units.length) : t('Exercise {0} / {1}', unitIdx + 1, units.length)}
+        </span>
+        {units.length > 1 ? (
+          <Button size="sm" variant="ghost" trailingIcon="chevronRight" disabled={unitIdx >= units.length - 1} onClick={() => navigateUnit(1)} style={{ paddingInline: 6 }}>
+            {t('Next')}
+          </Button>
+        ) : <span />}
+      </div>
       <SwipeCards index={unitIdx} count={units.length} revision={A}
         timerKey={timer && `${timer.endsAt}:${timer.forIdx ?? ''}`} workKey={work?.endsAt}
         onNavigate={navigateUnit} renderPreview={direction => {
@@ -1417,11 +1524,6 @@ function ActiveWorkout() {
     </>) : <div className="empty"><div className="ico"><Icon name="shuffle" /></div>{t('Freestyle workout — add your first exercise.')}</div>}
 
     <div style={{ height: 12 }} />
-    {!listMode && <div className="row">
-      <Button icon="chevronLeft" disabled={unitIdx <= 0} onClick={() => navigateUnit(-1)}>{t('Prev')}</Button>
-      <Button trailingIcon="chevronRight" disabled={unitIdx < 0 || unitIdx >= units.length - 1} onClick={() => navigateUnit(1)}>{t('Next')}</Button>
-    </div>}
-    {!listMode && <div style={{ height: 10 }} />}
     {wc.exerciseButtons && listMode && A.entries.length > 0 && <div className="muted small" style={{ marginBottom: 6 }}>{t('Move, swap and remove below act on the exercise marked {0}.', t('Current'))}</div>}
     <Button onClick={() => exercisePicker((ex, quick) => {
       // A freehand add inherits the current unit's routine (its `rid`) so it lands in that

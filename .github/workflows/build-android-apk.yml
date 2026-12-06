@@ -1,0 +1,103 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - fabio/pt-br-personal-3
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --ignore-scripts
+
+      - name: Build mobile web bundle and sync Capacitor Android
+        working-directory: frontend
+        env:
+          VITE_MOBILE: '1'
+          VITE_IMG_BASE: 'https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd/images/'
+          VITE_GIF_BASE: 'https://cdn.jsdelivr.net/gh/hasaneyldrm/exercises-dataset@7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/'
+          APP_BUILD: 'pt-br'
+        run: |
+          node node_modules/vite/bin/vite.js build
+          node node_modules/@capacitor/cli/bin/capacitor sync android
+
+      - name: Assemble Android release APK
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Sign APK (uses private GitHub Secrets if configured, else ephemeral key)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          mkdir -p artifacts
+          UNSIGNED="frontend/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          SIGNED="artifacts/RITM-pt-BR.apk"
+          APKSIGNER="$(ls -d ${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools/*/apksigner | sort -V | tail -n 1)"
+
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > /tmp/release.jks
+            PASS="${KEY_PASS:-$KEYSTORE_PASS}"
+            "$APKSIGNER" sign \
+              --ks /tmp/release.jks \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "pass:$KEYSTORE_PASS" \
+              --key-pass "pass:$PASS" \
+              --out "$SIGNED" \
+              "$UNSIGNED"
+            rm -f /tmp/release.jks
+          else
+            keytool -genkeypair -v \
+              -keystore /tmp/ephemeral.jks \
+              -alias ritm \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass ritmbuildpass -keypass ritmbuildpass \
+              -dname "CN=RITM, OU=Personal, O=RITM, L=BR, S=BR, C=BR"
+            "$APKSIGNER" sign \
+              --ks /tmp/ephemeral.jks \
+              --ks-key-alias ritm \
+              --ks-pass pass:ritmbuildpass \
+              --key-pass pass:ritmbuildpass \
+              --out "$SIGNED" \
+              "$UNSIGNED"
+            rm -f /tmp/ephemeral.jks
+          fi
+
+          "$APKSIGNER" verify --verbose "$SIGNED"
+          sha256sum "$SIGNED" > "$SIGNED.sha256"
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RITM-pt-BR-APK
+          path: |
+            artifacts/RITM-pt-BR.apk
+            artifacts/RITM-pt-BR.apk.sha256
+          retention-days: 30

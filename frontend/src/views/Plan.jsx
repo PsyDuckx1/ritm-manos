@@ -11,23 +11,11 @@ import SwipeToDelete from '../components/SwipeToDelete.jsx'
 import { deleteRoutine } from '../lib/routines.js'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.js'
-import { DEMO } from '../lib/demo.js'
-import { MOBILE } from '../lib/mobile.js'
-import { coachAvailable } from '../lib/coach.js'
 
 export default function Plan() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const config = useStore(s => s.config)
-  const coachMode = useStore(s => s.coachLocal?.mode)
-  const user = useStore(s => s.user)
-
-  /* The Coach's only entry point in the app. Its screens have existed since the UI landed and
-     nothing linked to them, so the feature was reachable only by typing the URL — enabled,
-     configured, and invisible. The same predicate every other Coach surface uses gates it, so
-     an instance without the feature sees exactly the Plan screen it saw before. */
-  const showCoach = coachAvailable(config, user, { demo: DEMO, mobile: MOBILE, coachMode })
 
   // Swap with the neighbour, the way the routine editor moves an exercise. `S.routines` is the
   // one order the whole app reads, so this is all there is to it (#142).
@@ -103,14 +91,6 @@ export default function Plan() {
       </button>
     </div>
     <section className="ritm-program-hero"><div><span className="ritm-eyebrow">{t('Training plan')}</span><h2>{t('Your week, your rhythm')}</h2><div className="ritm-program-counts"><div><strong>{S.routines.length}</strong><span>{t('Routines')}</span></div><div><strong>{Object.values(S.week).filter(ids => ids?.length).length}</strong><span>{t('Training days')}</span></div></div><Button variant="primary" icon="plus" onClick={addRoutine}>{t('Create a routine')}</Button></div><Icon name="calendar" /></section>
-    {showCoach && <button className="coach-cta" onClick={() => nav('/coach')}>
-      <span className="coach-cta-av"><Icon name="sparkles" /></span>
-      <span className="coach-cta-t">
-        <b>{t('Coach')}</b>
-        <span>{t('Plan design and reviews, from your own training')}</span>
-      </span>
-      <Icon name="chevronRight" className="coach-cta-chev" />
-    </button>}
 
     <div className="cols"><div>
       <h4 className="sec">{t('Week schedule')}</h4>
@@ -147,7 +127,6 @@ export default function Plan() {
     </div><div>
       <div className="row between" style={{ marginTop: 22, marginBottom: 10 }}>
         <h4 className="sec" style={{ margin: 0 }}>{t('Routines')}</h4>
-        <Button size="sm" variant="tinted" icon="plus" onClick={addRoutine}>{t('New')}</Button>
       </div>
       {S.routines.length ? <div className="list">{S.routines.map((r, i) => <SwipeToDelete key={r.id} className="item"
         deleteLabel={t('Delete routine')} onDelete={() => confirmDelete(r)} {...tappable(() => nav('/plan/r/' + r.id))}>
