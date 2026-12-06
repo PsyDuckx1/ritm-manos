@@ -24,6 +24,7 @@ import { getMediaStatus, subscribeMediaStatus, pendingRefCount } from '../lib/me
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.js'
 import { setRestAccent } from '../lib/rest-alert.js'
 import { normalizeAccent } from '../lib/accent.js'
+import { PALETTES } from '../lib/palettes.js'
 import { forgetCoach } from '../lib/coach-api.js'
 import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, plateInventorySheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
@@ -56,7 +57,7 @@ export default function Settings() {
   const [accentDraft, setAccentDraft] = useState(() => normalizeAccent(S.accent) || '')
   const customAccent = normalizeAccent(accentDraft)
   const changeAccent = value => {
-    update(s => { s.accent = value })
+    update(s => { s.palette = null; s.accent = value })
     setRestAccent(value)
   }
 
@@ -451,6 +452,59 @@ export default function Settings() {
     </Section>
     {/* ---------- appearance ---------- */}
     <Section title={t('Appearance')} footer={DEMO || MOBILE ? undefined : t('synced with your profile')}>
+      <div className="lrow" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 10, paddingTop: 13, paddingBottom: 14 }}>
+        <div className="row between">
+          <span className="lrow-t">{t('Color palette')}</span>
+          <span className="dim small">{(PALETTES.find(p => p.id === (S.palette || 'neon')) || PALETTES[0]).name}</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          {PALETTES.map(p => {
+            const active = (S.palette || 'neon') === p.id
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => {
+                  update(s => {
+                    s.palette = p.id
+                    s.theme = p.theme
+                    s.accent = p.id === 'neon' ? 'lime' : p.accent
+                  })
+                  setRestAccent(p.id === 'neon' ? 'lime' : p.accent)
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  padding: '10px 11px',
+                  borderRadius: 12,
+                  border: active ? `1.5px solid ${p.accent}` : '1px solid var(--sep)',
+                  background: active ? `color-mix(in srgb, ${p.accent} 12%, transparent)` : 'var(--bg-2, rgba(255,255,255,0.03))',
+                  color: 'var(--label)',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <span className="small" style={{ fontWeight: active ? 700 : 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {p.name}
+                </span>
+                <span style={{ display: 'inline-flex', gap: 3, flexShrink: 0 }} aria-hidden="true">
+                  {p.swatches.map((hex, i) => (
+                    <span key={i} style={{
+                      width: 11,
+                      height: 11,
+                      borderRadius: 999,
+                      background: hex,
+                      border: '1px solid rgba(127,127,127,0.35)',
+                    }} />
+                  ))}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
       <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
         <Segmented
           className="seg-inline"
@@ -460,7 +514,7 @@ export default function Settings() {
             { value: 'system', icon: 'gear', label: t('System') },
           ]}
           value={S.theme || 'dark'}
-          onChange={v => update(s => { s.theme = v })}
+          onChange={v => update(s => { s.palette = null; s.theme = v })}
         />
       </Row>
       {/* Purely how the muscle map is drawn — nothing else in the app reads this. */}

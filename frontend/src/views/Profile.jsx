@@ -9,7 +9,6 @@ import {
   calcBmi, bmiCategory, bmiBarPercent, healthyWeightRange, heightCmOf,
   weightGoalProgress, bodyFatOf, calcFfmi, ffmiCategory, ffmiBarPercent,
 } from '../lib/bmi.js'
-import { PALETTES } from '../lib/palettes.js'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
@@ -408,57 +407,6 @@ export default function Profile() {
         </div>
       </div>
     )}
-
-    <div className="card">
-      <div className="row between" style={{ marginBottom: 10 }}>
-        <h2 style={{ margin: 0 }}>{t('Color palette')}</h2>
-        <span className="dim small">{(PALETTES.find(p => p.id === (S.palette || 'neon')) || PALETTES[0]).name}</span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        {PALETTES.map(p => {
-          const active = (S.palette || 'neon') === p.id
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => update(s => {
-                s.palette = p.id
-                s.theme = p.theme
-                s.accent = p.id === 'neon' ? 'lime' : p.accent
-              })}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-                padding: '10px 11px',
-                borderRadius: 12,
-                border: active ? `1.5px solid ${p.accent}` : '1px solid var(--sep)',
-                background: active ? `color-mix(in srgb, ${p.accent} 12%, transparent)` : 'var(--bg-2, rgba(255,255,255,0.03))',
-                color: 'var(--label)',
-                cursor: 'pointer',
-                textAlign: 'left',
-              }}
-            >
-              <span className="small" style={{ fontWeight: active ? 700 : 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {p.name}
-              </span>
-              <span style={{ display: 'inline-flex', gap: 3, flexShrink: 0 }} aria-hidden="true">
-                {p.swatches.map((hex, i) => (
-                  <span key={i} style={{
-                    width: 11,
-                    height: 11,
-                    borderRadius: 999,
-                    background: hex,
-                    border: '1px solid rgba(255,255,255,0.22)',
-                  }} />
-                ))}
-              </span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
 
     <div style={{ marginTop: 12, marginBottom: 8 }}>
       <Button variant="ghost" icon="sparkles" onClick={() => { update(s => { s.onboardingDone = false }); nav('/home') }}>

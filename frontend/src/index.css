@@ -1735,3 +1735,18 @@ body::-webkit-scrollbar,
 .sheet::-webkit-scrollbar {
   display: none;
 }
+
+/* Clear input contrast in light theme (e.g. Minimal Claro palette & onboarding form). */
+[data-theme="light"] .input,
+[data-theme="light"] .field,
+[data-theme="light"] textarea.input {
+  background: #edf1f5;
+  border: 1.5px solid rgba(15, 23, 42, 0.18);
+  color: #0f172a;
+}
+[data-theme="light"] .input:focus,
+[data-theme="light"] .field:focus,
+[data-theme="light"] textarea.input:focus {
+  background: #ffffff;
+  border-color: var(--acc);
+}
