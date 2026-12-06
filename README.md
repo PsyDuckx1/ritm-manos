@@ -4,7 +4,7 @@ Fork personalizado e 100% offline para Android (baseado no **openGym** e na adap
 
 ### Principais recursos desta versão
 - **100% em Português Brasileiro (PT-BR)** por padrão, com catálogo de exercícios, animações e instruções traduzidas.
-- **Meu Perfil completo:** dados pessoais (nome, idade, altura, objetivo **Emagrecer** ou **Ganhar peso**), histórico de pesos, progresso da meta, **IMC** inteligente (modo neutro para ganho de massa) e **FFMI** (índice muscular com `% de gordura` opcional).
+- **Meu Perfil completo:** dados pessoais (nome, idade, altura, objetivo **Perder peso** ou **Ganhar peso**), histórico de pesos, progresso da meta, **IMC** inteligente (modo neutro para ganho de massa) e **FFMI** (índice muscular com `% de gordura` opcional).
 - **Múltiplos Planos de Treino:** crie e alterne entre planos diferentes (ex.: seu plano e o plano de um amigo) sem perder suas rotinas.
 - **Compartilhamento 100% offline por código (WhatsApp):** copie um código `RITM1:...`, envie pelo WhatsApp e seu amigo importa no app mesmo sem internet (além de arquivo `.json` e PDF).
 - **Início de treino prático:** escolha entre **Calendário programado** (identifica o dia da semana automaticamente) ou **Rotina solta**, histórico de cargas visível com 1 toque e preferência global **Com barra / Só anilhas**.
