@@ -89,7 +89,7 @@ export default function Home() {
       </div>
     )}
 
-    <section className={'ritm-workout-hero' + (doneToday && !S.active ? ' done' : '')}>
+    <section data-tour="home-hero" className={'ritm-workout-hero' + (doneToday && !S.active ? ' done' : '')}>
       <div className="ritm-hero-top"><span><Icon name="dumbbell" />{t('Training')}</span><span className="ritm-hero-date">{t('Today')} · {today.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })}</span></div>
       <div className="ritm-workout-art" aria-hidden="true"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="88" /><circle cx="100" cy="100" r="66" /><circle cx="100" cy="100" r="44" /><path d="M12 100h35m106 0h35M100 12v35m0 106v35" /></svg><Icon name={S.active ? 'timer' : doneToday ? 'checkCircle' : routine ? 'dumbbell' : 'moon'} /></div>
       <div className="today-row" {...tappable(onToday)}>
@@ -119,7 +119,7 @@ export default function Home() {
     </section>
 
     <div className="ritm-home-overview">
-      <div className="card tappable ritm-home-food" {...tappable(() => nav('/profile'))}>
+      <div data-tour="home-profile" className="card tappable ritm-home-food" {...tappable(() => nav('/profile'))}>
         <div className="ritm-tile-top"><span className="ritm-icon-tile"><Icon name="personCircle" /></span><Icon name="chevronRight" /></div>
         <h2>{displayName || t('My profile')}</h2>
         <div className="ritm-tile-number">{bw ? fmtNum(bw.w) : '—'}<span>{S.unit}</span></div>

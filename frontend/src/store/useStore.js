@@ -74,7 +74,7 @@ const gainedWorkoutMedia = (prev, next) => {
 }
 export const DEF = {
   unit: 'kg', restSec: 90, restPauseSec: 15, sound: true, soundOnSilent: false, timerFlash: false, timedSetOvertime: false, keepAwake: true, weighIn: false, lang: 'pt-BR',
-  theme: 'dark', accent: 'lime', body: 'male', displayName: '', age: null, targetW: null, heightCm: null,
+  theme: 'dark', accent: 'lime', body: 'male', displayName: '', age: null, targetW: null, heightCm: null, weightGoalMode: null, onboardingDone: false,
   bodyweight: [], routines: [], week: {}, dayPlan: {},
   exWeights: {}, workouts: [], active: null, customEx: [], gifSize: 'full',
   // Stats activity heatmap metric. Profiles without this key continue to open on time.

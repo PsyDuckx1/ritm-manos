@@ -679,6 +679,9 @@ function HevyImportSheet({ close }) {
 /* ============================ target weight ============================ */
 export function bwDeltaColor(delta, currentW) {
   if (!delta) return 'var(--label-2)'
+  const mode = S().weightGoalMode
+  if (mode === 'lose') return delta < 0 ? 'var(--acc)' : 'var(--red)'
+  if (mode === 'gain') return delta > 0 ? 'var(--acc)' : 'var(--red)'
   if (!S().targetW) return 'var(--label)'
   const up = S().targetW > currentW
   return (delta > 0) === up ? 'var(--acc)' : 'var(--red)'
@@ -757,6 +760,7 @@ function ProfileInfoSheet({ close }) {
   const [age, setAge] = useState(st.age ?? st.coach?.profile?.age ?? '')
   const [height, setHeight] = useState(st.heightCm ?? st.coach?.profile?.heightCm ?? '')
   const [body, setBody] = useState(st.body === 'female' ? 'female' : 'male')
+  const [goalMode, setGoalMode] = useState(st.weightGoalMode || null)
 
   const save = () => {
     const cleanName = name.trim().slice(0, 40)
@@ -777,6 +781,7 @@ function ProfileInfoSheet({ close }) {
       s.age = ageNum
       s.heightCm = hNum
       s.body = body
+      s.weightGoalMode = goalMode
       if (s.coach?.profile) {
         if (ageNum != null) s.coach.profile.age = ageNum; else delete s.coach.profile.age
         if (hNum != null) s.coach.profile.heightCm = hNum; else delete s.coach.profile.heightCm
@@ -801,6 +806,12 @@ function ProfileInfoSheet({ close }) {
         <label className="small muted" style={{ display: 'block', marginBottom: 4 }}>{t('Height (cm)')}</label>
         <input className="input" type="number" inputMode="numeric" min={80} max={250} placeholder="175" value={height} onChange={e => setHeight(e.target.value)} />
       </div>
+    </div>
+    <div style={{ height: 10 }} />
+    <label className="small muted" style={{ display: 'block', marginBottom: 6 }}>{t('Goal')}</label>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      <Button variant={goalMode === 'lose' ? 'primary' : undefined} onClick={() => setGoalMode('lose')}>{t('Lose weight')}</Button>
+      <Button variant={goalMode === 'gain' ? 'primary' : undefined} onClick={() => setGoalMode('gain')}>{t('Gain weight')}</Button>
     </div>
     <div style={{ height: 10 }} />
     <label className="small muted" style={{ display: 'block', marginBottom: 6 }}>{t('Body')}</label>

@@ -50,13 +50,15 @@ export function healthyWeightRange(heightCm, unit = 'kg') {
   }
 }
 
-export function weightGoalProgress(bodyweight, targetW) {
+export function weightGoalProgress(bodyweight, targetW, goalMode = null) {
   const target = Number(targetW)
   if (!Array.isArray(bodyweight) || !bodyweight.length || !Number.isFinite(target) || target <= 0) return null
   const startW = Number(bodyweight[0]?.w)
   const currentW = Number(bodyweight[bodyweight.length - 1]?.w)
   if (!Number.isFinite(startW) || !Number.isFinite(currentW)) return null
-  const mode = target < startW ? 'lose' : target > startW ? 'gain' : 'maintain'
+  const mode = goalMode === 'lose' || goalMode === 'gain'
+    ? goalMode
+    : (target < startW ? 'lose' : target > startW ? 'gain' : 'maintain')
   const lost = Math.round((startW - currentW) * 10) / 10
   const gained = Math.round((currentW - startW) * 10) / 10
   const totalNeeded = Math.abs(startW - target)

@@ -12,6 +12,7 @@ import { Button } from '../components/ui.jsx'
 export default function Profile() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
   const user = useStore(s => s.user)
 
   const bw = lastBW(S)
@@ -25,7 +26,7 @@ export default function Profile() {
   const bmi = bw && hCm ? calcBmi(bw.w, hCm, S.unit) : null
   const cat = bmi ? bmiCategory(bmi) : null
   const range = hCm ? healthyWeightRange(hCm, S.unit) : null
-  const goalProg = weightGoalProgress(S.bodyweight, S.targetW)
+  const goalProg = weightGoalProgress(S.bodyweight, S.targetW, S.weightGoalMode)
 
   const statBox = {
     background: 'var(--bg-2, rgba(255,255,255,0.03))',
@@ -67,6 +68,12 @@ export default function Profile() {
         <div style={statBox}>
           <div className="dim small">{t('Body')}</div>
           <div style={{ fontWeight: 600, marginTop: 2 }}>{S.body === 'female' ? t('Female') : t('Male')}</div>
+        </div>
+        <div style={{ ...statBox, gridColumn: '1 / -1' }}>
+          <div className="dim small">{t('Goal')}</div>
+          <div style={{ fontWeight: 600, marginTop: 2 }}>
+            {S.weightGoalMode === 'lose' ? t('Lose weight') : S.weightGoalMode === 'gain' ? t('Gain weight') : t('Not set')}
+          </div>
         </div>
       </div>
     </div>
@@ -237,5 +244,11 @@ export default function Profile() {
         </div>
       </div>
     )}
+
+    <div style={{ marginTop: 12, marginBottom: 8 }}>
+      <Button variant="ghost" icon="sparkles" onClick={() => { update(s => { s.onboardingDone = false }); nav('/home') }}>
+        {t('Replay tutorial')}
+      </Button>
+    </div>
   </div>
 }

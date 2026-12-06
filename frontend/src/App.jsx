@@ -21,6 +21,7 @@ import Icon from './components/Icon.jsx'
 import TabBar from './components/TabBar.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Modals from './components/Modals.jsx'
+import OnboardingTour from './components/OnboardingTour.jsx'
 import Toast from './components/Toast.jsx'
 import SyncBanner from './components/SyncBanner.jsx'
 import RestTimer from './components/RestTimer.jsx'
@@ -238,6 +239,7 @@ function Shell() {
       {loc.pathname !== '/coach' && <TabBar onStart={startFlow} />}
       <RestTimer />
       <Modals />
+      {authed && !needsMobileOnboarding && <OnboardingTour />}
       <Toast />
       <TimerFlash />
     </>
