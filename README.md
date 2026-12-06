@@ -1,32 +1,21 @@
-# RITM — adaptação pessoal em português brasileiro
+# Ritm Manos — App de Treino Offline em Português (BR)
 
-Esta cópia mantém a experiência de treino e alimentação da release **1.3.9-personal.3** e adapta os títulos e textos da interface para português brasileiro. Os nomes dos exercícios e os cálculos foram preservados.
+Fork personalizado e 100% offline para Android (baseado no **openGym** e na adaptação PT-BR **RITM**), feito para treinar sem servidor, sem conta obrigatória, sem IA paga e sem anúncios.
 
-- [Documentação em português: origem, alterações, testes, segurança e backup](docs/fabio-ptbr.md)
-- [Primeira etapa visual: fundo escuro e cor de destaque](docs/visual-dark-etapa-1.md)
-- [Segunda etapa: atalho da IA e aviso de servidor](docs/visual-dark-etapa-2.md)
-- [Ícone que acompanha a paleta do celular Samsung](docs/icone-paleta-samsung.md)
-- [Novo logo: bíceps escolhido e versão de teste 7](docs/logo-biceps.md)
-- Branch de trabalho: `fabio/pt-br-personal-3`; branch de origem preservada: `personal`.
-- Cópia Android de teste: **RITM Teste BR**, identificador `local.opengym.personal.test`, para coexistir com o aplicativo atual.
-- Instalação e restauração dos dados reais no celular ainda precisam de conferência. Faça backup antes de importar na cópia de teste.
-- Código sob AGPL-3.0-or-later; atribuições e avisos originais seguem abaixo e em [NOTICE.md](NOTICE.md).
+### Principais recursos desta versão
+- **100% em Português Brasileiro (PT-BR)** por padrão, com catálogo de exercícios, animações e instruções traduzidas.
+- **Meu Perfil completo:** dados pessoais (nome, idade, altura, objetivo **Emagrecer** ou **Ganhar peso**), histórico de pesos, progresso da meta, **IMC** inteligente (modo neutro para ganho de massa) e **FFMI** (índice muscular com `% de gordura` opcional).
+- **Múltiplos Planos de Treino:** crie e alterne entre planos diferentes (ex.: seu plano e o plano de um amigo) sem perder suas rotinas.
+- **Compartilhamento 100% offline por código (WhatsApp):** copie um código `RITM1:...`, envie pelo WhatsApp e seu amigo importa no app mesmo sem internet (além de arquivo `.json` e PDF).
+- **Início de treino prático:** escolha entre **Calendário programado** (identifica o dia da semana automaticamente) ou **Rotina solta**, histórico de cargas visível com 1 toque e preferência global **Com barra / Só anilhas**.
+- **Tutorial interativo inicial** para novos usuários (com opção de pular ou rever no Perfil).
+- **Leve e privado:** sem módulos de IA externa, sem alimentação/nutrição e sem atualizador automático de terceiros. Todos os dados ficam salvos localmente no celular.
 
-Os resultados dos testes e os alertas herdados das dependências estão no guia. Os próximos ajustes serão documentados em commits pequenos neste repositório. APKs não são publicados automaticamente.
+### Como gerar o APK pelo GitHub Actions
+Abra a aba **Actions** → **Build Android APK** → **Run workflow** (branch `main`) e baixe o artefato **`Ritm-Manos-APK`** (`Ritm-Manos.apk`).
 
----
-
-# RITM — личный тренер и дневник питания
-
-Персональный Android-форк openGym: тренировки, питание, недельный анализ, прогресс и восстановление. Исходная карта недельной нагрузки на мышцы сохранена.
-
-[Скачать последний APK](https://github.com/blizzardsnake/ritm/releases/latest) · [Исходники RITM](https://github.com/blizzardsnake/ritm) · [Сборка и выпуск](docs/personal.3-release.md)
-
-ИИ использует бесплатный OpenRouter через интернет с телефона. После одного личного входа одноразовый код подключает приложение и автоматически сохраняет ключ в защищённом хранилище Android. Включённый ПК не нужен. Общий бюджет тренера и питания — до 50 API-запросов за сутки UTC и 200 за семь дней; платные маршруты заблокированы. Запрос отправляется после действия пользователя и согласия. Рекомендации применяются после подтверждения; бесплатный сервис может ограничивать доступ. [Подключение и пределы](docs/personal-free-ai.md).
-
-Обновления проверяются при открытии приложения. В **Настройки → Обновления RITM** можно скачать проверенный APK и открыть системную установку Android. Установите поверх предыдущего RITM, чтобы сохранить дневники. Пароли, ключ подписи, дневники и персональные данные в репозиторий не входят.
-
-Автор оригинального openGym — Duarte Santos. Лицензия AGPL-3.0-or-later; полные условия и сведения об источниках доступны в **Настройки → Создатели**, [LICENSE](LICENSE) и [NOTICE.md](NOTICE.md). Ниже сохранено описание оригинала.
+### Créditos e Licença
+Projeto baseado no [openGym](https://github.com/DuarteSantos8/openGym) (por Duarte Santos), no fork [RITM](https://github.com/blizzardsnake/ritm) e na adaptação PT-BR [Fabiovieira05/ritm](https://github.com/Fabiovieira05/ritm). Distribuído sob licença **AGPL-3.0-or-later** — consulte [LICENSE](LICENSE) e [NOTICE.md](NOTICE.md). Abaixo está preservada a descrição original do openGym.
 
 ---
 
