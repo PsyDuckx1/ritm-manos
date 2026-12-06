@@ -1,19 +1,88 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { lastBW } from '../lib/history.js'
 import { fmtNum, fmtDate } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { bwSheet, goalSheet, profileInfoSheet, bwDeltaColor, weighInsSheet } from '../sheets.jsx'
-import { calcBmi, bmiCategory, bmiBarPercent, healthyWeightRange, heightCmOf, weightGoalProgress } from '../lib/bmi.js'
+import {
+  calcBmi, bmiCategory, bmiBarPercent, healthyWeightRange, heightCmOf,
+  weightGoalProgress, bodyFatOf, calcFfmi, ffmiCategory, ffmiBarPercent,
+} from '../lib/bmi.js'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
+
+function InfoBubble({ open, onToggle, label, text }) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={label}
+        aria-expanded={open}
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: 999,
+          border: open ? '1.5px solid var(--acc)' : '1px solid var(--sep)',
+          background: open ? 'color-mix(in srgb, var(--acc) 16%, transparent)' : 'rgba(255,255,255,0.05)',
+          color: open ? 'var(--acc)' : 'var(--label-2)',
+          fontSize: 13,
+          fontWeight: 700,
+          lineHeight: 1,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+          flexShrink: 0,
+        }}
+      >?</button>
+      {open && (
+        <div
+          role="note"
+          style={{
+            marginTop: 10,
+            marginBottom: 10,
+            padding: '10px 12px',
+            borderRadius: 12,
+            background: 'rgba(10, 14, 19, 0.92)',
+            border: '1px solid color-mix(in srgb, var(--acc) 45%, transparent)',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
+            fontSize: 12.5,
+            lineHeight: 1.5,
+            color: 'var(--label)',
+            width: '100%',
+          }}
+        >
+          <div>{text}</div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
+            <button
+              type="button"
+              onClick={onToggle}
+              style={{
+                background: 'none',
+                border: 0,
+                color: 'var(--acc)',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                padding: '2px 4px',
+              }}
+            >{t('Got it')}</button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
 
 export default function Profile() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const user = useStore(s => s.user)
+  const [openHelp, setOpenHelp] = useState(null) // 'bmi' | 'ffmi' | null
 
   const bw = lastBW(S)
   const prevBW = S.bodyweight.length > 1 ? S.bodyweight[S.bodyweight.length - 2] : null
@@ -23,9 +92,13 @@ export default function Profile() {
   const name = (S.displayName || user?.name || '').trim()
   const age = S.age ?? S.coach?.profile?.age ?? null
   const hCm = heightCmOf(S)
+  const bfPct = bodyFatOf(S)
+  const isGainMode = S.weightGoalMode === 'gain'
   const bmi = bw && hCm ? calcBmi(bw.w, hCm, S.unit) : null
   const cat = bmi ? bmiCategory(bmi) : null
   const range = hCm ? healthyWeightRange(hCm, S.unit) : null
+  const ffmiData = bw && hCm && bfPct != null ? calcFfmi(bw.w, hCm, bfPct, S.unit) : null
+  const ffmiCat = ffmiData ? ffmiCategory(ffmiData.ffmi, S.body) : null
   const goalProg = weightGoalProgress(S.bodyweight, S.targetW, S.weightGoalMode)
 
   const statBox = {
@@ -69,12 +142,18 @@ export default function Profile() {
           <div className="dim small">{t('Body')}</div>
           <div style={{ fontWeight: 600, marginTop: 2 }}>{S.body === 'female' ? t('Female') : t('Male')}</div>
         </div>
-        <div style={{ ...statBox, gridColumn: '1 / -1' }}>
+        <div style={{ ...statBox, gridColumn: isGainMode ? undefined : '1 / -1' }}>
           <div className="dim small">{t('Goal')}</div>
           <div style={{ fontWeight: 600, marginTop: 2 }}>
             {S.weightGoalMode === 'lose' ? t('Lose weight') : S.weightGoalMode === 'gain' ? t('Gain weight') : t('Not set')}
           </div>
         </div>
+        {isGainMode && (
+          <div style={statBox}>
+            <div className="dim small">{t('Body fat')}</div>
+            <div style={{ fontWeight: 600, marginTop: 2 }}>{bfPct != null ? `${fmtNum(bfPct)}%` : t('Not set')}</div>
+          </div>
+        )}
       </div>
     </div>
 
@@ -126,11 +205,35 @@ export default function Profile() {
     </div>
 
     <div className="card">
-      <div className="row between" style={{ marginBottom: 8 }}>
-        <h2 style={{ margin: 0 }}>{t('BMI')}</h2>
+      <div className="row between" style={{ marginBottom: 6, flexWrap: 'wrap' }}>
+        <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', flex: 1 }}>
+          <h2 style={{ margin: 0 }}>{t('BMI')}</h2>
+          <InfoBubble
+            open={openHelp === 'bmi'}
+            onToggle={() => setOpenHelp(h => (h === 'bmi' ? null : 'bmi'))}
+            label={t('What is BMI?')}
+            text={isGainMode
+              ? t('Standard BMI only uses height and weight and cannot separate muscle from fat. Because your goal is to gain weight, obesity labels are hidden so muscle gain is not treated as negative. Use FFMI below to track muscle mass.')
+              : t('BMI (Body Mass Index) relates your weight to your height (weight ÷ height²). It is a general WHO reference, though it does not distinguish muscle mass from body fat.')}
+          />
+        </div>
         {hCm && <span className="dim small">{hCm} cm</span>}
       </div>
-      {bmi && cat ? <>
+      {bmi && cat ? (isGainMode ? <>
+        <div className="row" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="big">{fmtNum(bmi)}</span>
+          <span className="small" style={{
+            color: 'var(--acc)',
+            background: 'color-mix(in srgb, var(--acc) 14%, transparent)',
+            padding: '3px 10px',
+            borderRadius: 999,
+            fontWeight: 600,
+          }}>{t('Mass gain mode')}</span>
+        </div>
+        <div className="muted small" style={{ marginTop: 8, lineHeight: 1.45 }}>
+          {t('BMI does not separate muscle from fat — track your progress with your weight goal and FFMI below.')}
+        </div>
+      </> : <>
         <div className="row" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
           <span className="big">{fmtNum(bmi)}</span>
           <span className="small" style={{
@@ -173,7 +276,7 @@ export default function Profile() {
             {t('Healthy range: {0} – {1} {2}', fmtNum(range.min), fmtNum(range.max), S.unit)}
           </div>
         )}
-      </> : (
+      </>) : (
         <div className="row between" style={{ gap: 10, alignItems: 'center' }}>
           <div className="muted small">
             {!bw
@@ -184,6 +287,66 @@ export default function Profile() {
         </div>
       )}
     </div>
+
+    {isGainMode && <div className="card">
+      <div className="row between" style={{ marginBottom: 6, flexWrap: 'wrap' }}>
+        <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap', flex: 1 }}>
+          <h2 style={{ margin: 0 }}>{t('FFMI')}</h2>
+          <InfoBubble
+            open={openHelp === 'ffmi'}
+            onToggle={() => setOpenHelp(h => (h === 'ffmi' ? null : 'ffmi'))}
+            label={t('What is FFMI?')}
+            text={t('FFMI (Fat-Free Mass Index) is the “muscle BMI”. It subtracts your body fat percentage to measure lean muscle mass relative to your height — ideal for strength training.')}
+          />
+        </div>
+        {bfPct != null && <span className="dim small">{fmtNum(bfPct)}% {t('fat')}</span>}
+      </div>
+      {ffmiData && ffmiCat ? <>
+        <div className="row" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="big">{fmtNum(ffmiData.ffmi)}</span>
+          <span className="small" style={{
+            color: ffmiCat.color,
+            background: 'color-mix(in srgb, currentColor 14%, transparent)',
+            padding: '3px 10px',
+            borderRadius: 999,
+            fontWeight: 600,
+          }}>{t(ffmiCat.key)}</span>
+        </div>
+        <div style={{ position: 'relative', marginTop: 12, marginBottom: 4 }}>
+          <div style={{
+            height: 7,
+            borderRadius: 999,
+            background: 'linear-gradient(90deg, var(--blue) 0%, var(--label-2) 28%, var(--acc) 62%, var(--yellow) 100%)',
+            opacity: 0.88,
+          }} />
+          <div style={{
+            position: 'absolute',
+            top: '50%',
+            left: `${ffmiBarPercent(ffmiData.ffmi, S.body)}%`,
+            transform: 'translate(-50%, -50%)',
+            width: 13,
+            height: 13,
+            borderRadius: 999,
+            background: '#fff',
+            border: `2.5px solid ${ffmiCat.color}`,
+            boxShadow: '0 0 0 2px rgba(0,0,0,0.45)',
+          }} />
+        </div>
+        <div className="row between dim" style={{ fontSize: 11, marginTop: 4 }}>
+          {S.body === 'female' ? <><span>14</span><span>16</span><span>18</span><span>20+</span></> : <><span>18</span><span>20</span><span>22</span><span>24+</span></>}
+        </div>
+        <div className="muted small" style={{ marginTop: 8 }}>
+          {t('Lean mass: {0} {1}', fmtNum(ffmiData.leanMass), S.unit)}
+        </div>
+      </> : (
+        <div className="row between" style={{ gap: 10, alignItems: 'center' }}>
+          <div className="muted small">
+            {t('Add your body fat % (optional) in Personal info to calculate your lean mass and FFMI.')}
+          </div>
+          <Button size="sm" icon="pencil" style={{ flexShrink: 0 }} onClick={profileInfoSheet}>{t('Edit')}</Button>
+        </div>
+      )}
+    </div>}
 
     {goalProg && (
       <div className="card">

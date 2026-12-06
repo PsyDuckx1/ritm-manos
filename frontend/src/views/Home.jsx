@@ -5,7 +5,7 @@ import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, streakWeeks, l
 import { fmtNum, todayISO, isoOf, weekKey, weekStartOf, weekDayOffset, DAYS, DAYN, uid } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { dayOverrideSheet, calendarSheet, startFlow, starterPlanSheet } from '../sheets.jsx'
-import { calcBmi, bmiCategory, heightCmOf } from '../lib/bmi.js'
+import { calcBmi, bmiCategory, heightCmOf, bodyFatOf, calcFfmi, ffmiCategory } from '../lib/bmi.js'
 import { DEFAULT_GLYPH } from '../lib/glyphs.js'
 import Icon from '../components/Icon.jsx'
 import RitmBrand from '../components/RitmBrand.jsx'
@@ -53,8 +53,12 @@ export default function Home() {
   const bw = lastBW(S)
   const age = S.age ?? S.coach?.profile?.age ?? null
   const hCm = heightCmOf(S)
+  const bfPct = bodyFatOf(S)
+  const isGainMode = S.weightGoalMode === 'gain'
   const bmi = bw && hCm ? calcBmi(bw.w, hCm, S.unit) : null
   const bmiCat = bmi ? bmiCategory(bmi) : null
+  const ffmiData = bw && hCm && bfPct != null ? calcFfmi(bw.w, hCm, bfPct, S.unit) : null
+  const ffmiCat = ffmiData ? ffmiCategory(ffmiData.ffmi, S.body) : null
   const profileBasics = [
     hCm ? `${hCm} cm` : null,
     age ? t('{0} years', age) : null,
@@ -123,7 +127,17 @@ export default function Home() {
         <div className="ritm-tile-top"><span className="ritm-icon-tile"><Icon name="personCircle" /></span><Icon name="chevronRight" /></div>
         <h2>{displayName || t('My profile')}</h2>
         <div className="ritm-tile-number">{bw ? fmtNum(bw.w) : '—'}<span>{S.unit}</span></div>
-        {bmi && bmiCat ? (
+        {isGainMode ? (
+          ffmiData && ffmiCat ? (
+            <p className="small" style={{ color: ffmiCat.color, fontWeight: 600, margin: '2px 0' }}>
+              {t('FFMI')} {fmtNum(ffmiData.ffmi)} · {t(ffmiCat.key)}
+            </p>
+          ) : bmi ? (
+            <p className="small" style={{ color: 'var(--acc)', fontWeight: 600, margin: '2px 0' }}>
+              {t('BMI')} {fmtNum(bmi)} · {t('Mass gain mode')}
+            </p>
+          ) : null
+        ) : bmi && bmiCat ? (
           <p className="small" style={{ color: bmiCat.color, fontWeight: 600, margin: '2px 0' }}>
             {t('BMI')} {fmtNum(bmi)} · {t(bmiCat.key)}
           </p>

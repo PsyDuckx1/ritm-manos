@@ -759,6 +759,7 @@ function ProfileInfoSheet({ close }) {
   const [name, setName] = useState(st.displayName || '')
   const [age, setAge] = useState(st.age ?? st.coach?.profile?.age ?? '')
   const [height, setHeight] = useState(st.heightCm ?? st.coach?.profile?.heightCm ?? '')
+  const [bodyFat, setBodyFat] = useState(st.bodyFatPct ?? '')
   const [body, setBody] = useState(st.body === 'female' ? 'female' : 'male')
   const [goalMode, setGoalMode] = useState(st.weightGoalMode || null)
 
@@ -776,10 +777,17 @@ function ProfileInfoSheet({ close }) {
       toast(t('Enter a valid height (80–250 cm)'))
       return
     }
+    const bfRaw = String(bodyFat).trim()
+    const bfNum = bfRaw ? Math.round(Number(bfRaw.replace(',', '.')) * 10) / 10 : null
+    if (bfRaw && (!Number.isFinite(bfNum) || bfNum < 3 || bfNum > 65)) {
+      toast(t('Enter a valid body fat % (3–65%)'))
+      return
+    }
     update(s => {
       s.displayName = cleanName
       s.age = ageNum
       s.heightCm = hNum
+      s.bodyFatPct = bfNum
       s.body = body
       s.weightGoalMode = goalMode
       if (s.coach?.profile) {
@@ -813,6 +821,11 @@ function ProfileInfoSheet({ close }) {
       <Button variant={goalMode === 'lose' ? 'primary' : undefined} onClick={() => setGoalMode('lose')}>{t('Lose weight')}</Button>
       <Button variant={goalMode === 'gain' ? 'primary' : undefined} onClick={() => setGoalMode('gain')}>{t('Gain weight')}</Button>
     </div>
+    {goalMode === 'gain' && <>
+      <div style={{ height: 10 }} />
+      <label className="small muted" style={{ display: 'block', marginBottom: 4 }}>{t('Body fat % (optional — for FFMI)')}</label>
+      <input className="input" type="number" inputMode="decimal" step="0.1" min={3} max={65} placeholder="18" value={bodyFat} onChange={e => setBodyFat(e.target.value)} />
+    </>}
     <div style={{ height: 10 }} />
     <label className="small muted" style={{ display: 'block', marginBottom: 6 }}>{t('Body')}</label>
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
