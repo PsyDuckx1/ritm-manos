@@ -43,6 +43,7 @@ import Library from './views/Library.jsx'
 import Muscles from './views/Muscles.jsx'
 import StructuralBalance from './views/StructuralBalance.jsx'
 import Settings from './views/Settings.jsx'
+import Profile from './views/Profile.jsx'
 import AppProtection from './views/AppProtection.jsx'
 import PersonalHealth from './views/PersonalHealth.jsx'
 import { useHealthSync } from './lib/personal/use-health-sync.js'
@@ -211,6 +212,7 @@ function Shell() {
               <Route path="/muscles" element={<Muscles />} />
               <Route path="/structural-balance" element={<StructuralBalance />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/profile" element={<Profile />} />
               <Route path="/updates" element={<PersonalUpdates />} />
               <Route path="/creators" element={<Creators />} />
               <Route path="/protection" element={<AppProtection />} />

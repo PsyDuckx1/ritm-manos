@@ -269,6 +269,13 @@ export default function Settings() {
         onClick={() => nav('/coach/setup')} />
     </Section>}
 
+    {/* ---------- my profile ---------- */}
+    <Section title={t('My profile')}>
+      <Row icon="personCircle" iconTint="var(--acc)" title={S.displayName?.trim() || t('My profile')}
+        subtitle={t('Your body metrics, weight and BMI')} accessory="chevron"
+        onClick={() => nav('/profile')} />
+    </Section>
+
     {/* ---------- general ---------- */}
     <Section title={t('General')} footer={t('Switching the unit offers to convert every stored weight.')}>
       <SelectRow

@@ -9,7 +9,7 @@ import { exOr, betterWeight } from '../lib/exercises.js'
 import { usesBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
 import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, freestyleConfig, defaultConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, stepEffort, capEffort, cascadeWeight, insertWarmupRow, removeRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf } from '../lib/history.js'
-import { fmtNum, fmtPlate, exerciseNameText, fmtDate, todayISO, exCount, DAYN } from '../lib/format.js'
+import { fmtNum, fmtPlate, exerciseNameText, fmtDate, todayISO, exCount, DAYN, weekOrder, weekStartOf } from '../lib/format.js'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { beep, vibrate, unlock } from '../lib/sound.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
@@ -41,30 +41,103 @@ const HOLD_KEY_GRACE_MS = 1500
 function StartChooser() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  const [mode, setMode] = useState('calendar')
+  const todayDow = new Date().getDay()
+  const todayDayName = t(DAYN[todayDow])
   const todayIds = effectiveRoutineIds(S, todayISO())
   const todayRoutines = effectiveRoutines(S, todayISO())
   const todayName = todayRoutines.map(r => r.name).join(' + ')
   const todayOvr = S.dayPlan[todayISO()] !== undefined
-  const idSet = new Set(todayIds)
-  const others = S.routines.filter(r => !idSet.has(r.id))
+
+  const scheduledDays = weekOrder(weekStartOf(S))
+    .filter(d => d !== todayDow)
+    .map(d => {
+      const ids = [].concat(S.week[d] || [])
+      const rs = ids.map(id => S.routines.find(x => x.id === id)).filter(Boolean)
+      return { d, ids: rs.map(r => r.id), routines: rs }
+    })
+    .filter(item => item.routines.length > 0)
+
   return <div className="narrow">
-    <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} — {todayRoutines.length ? t('today is {0}', todayName) : t('rest day, but no one’s stopping you')}</div></div></div>
-    {todayRoutines.length > 0 && <div className="card" style={{ borderColor: 'var(--acc)' }}>
-      <h2 className="accent">{t("Today's plan")}{todayOvr ? ' · ' + t('rescheduled') : ''}</h2>
-      <div className="row between" style={{ marginBottom: 12 }}>
-        <div><div className="big">{todayName}</div><div className="muted small">{exCount(todayRoutines.reduce((n, r) => n + r.ex.length, 0))}</div></div>
-        <span className="lrow-i" style={{ width: 38, height: 38, borderRadius: 9, fontSize: 22 }}><Icon name={glyphOf(todayRoutines[0].emoji)} /></span>
+    <div className="hdr">
+      <div>
+        <h1>{t('Start workout')}</h1>
+        <div className="sub">{todayDayName} — {todayRoutines.length ? t('today is {0}', todayName) : t('rest day, but no one’s stopping you')}</div>
       </div>
-      <Button variant="primary" icon="play" onClick={() => startFlow(todayIds)}>{t('Start {0}', todayName)}</Button>
-    </div>}
-    {others.length > 0 && <><h4 className="sec">{t('Other routines')}</h4>
-      <div className="list">{others.map(r => <div key={r.id} className="item" onClick={() => startFlow([r.id])}>
-        <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
-        <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
-        <span className="tag acc">{t('Start')}</span></div>)}</div></>}
-    <div style={{ height: 14 }} />
-    <Button icon="shuffle" onClick={() => startFlow([])}>{t('Freestyle workout (pick as you go)')}</Button>
-    {!S.routines.length && <><div style={{ height: 10 }} /><Button variant="primary" onClick={() => nav('/plan')}>{t('Build a plan first')}</Button></>}
+    </div>
+
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
+      <Button variant={mode === 'calendar' ? 'primary' : undefined} icon="calendar" onClick={() => setMode('calendar')}>
+        {t('Scheduled calendar')}
+      </Button>
+      <Button variant={mode === 'free' ? 'primary' : undefined} icon="dumbbell" onClick={() => setMode('free')}>
+        {t('Free routine')}
+      </Button>
+    </div>
+
+    {mode === 'calendar' ? <>
+      <div className="card" style={todayRoutines.length ? { borderColor: 'var(--acc)' } : undefined}>
+        <h2 className={todayRoutines.length ? 'accent' : undefined}>
+          {t("Today's plan")} · {todayDayName}{todayOvr ? ' · ' + t('rescheduled') : ''}
+        </h2>
+        {todayRoutines.length > 0 ? <>
+          <div className="row between" style={{ marginBottom: 12 }}>
+            <div>
+              <div className="big">{todayName}</div>
+              <div className="muted small">{exCount(todayRoutines.reduce((n, r) => n + r.ex.length, 0))}</div>
+            </div>
+            <span className="lrow-i" style={{ width: 38, height: 38, borderRadius: 9, fontSize: 22 }}>
+              <Icon name={glyphOf(todayRoutines[0].emoji)} />
+            </span>
+          </div>
+          <Button variant="primary" icon="play" onClick={() => startFlow(todayIds)}>{t('Start today’s workout')}</Button>
+        </> : <>
+          <div className="muted small" style={{ marginBottom: 12 }}>
+            {t('Today ({0}) is a rest day in your plan.', todayDayName)}
+          </div>
+          <Button icon="calendar" onClick={() => nav('/plan')}>{t('Edit weekly plan')}</Button>
+        </>}
+      </div>
+
+      {scheduledDays.length > 0 ? <>
+        <h4 className="sec">{t('Other scheduled days')}</h4>
+        <div className="list">
+          {scheduledDays.map(({ d, ids, routines }) => {
+            const label = routines.map(r => r.name).join(' + ')
+            const totalEx = routines.reduce((n, r) => n + r.ex.length, 0)
+            return <div key={d} className="item" onClick={() => startFlow(ids)}>
+              <span className="lrow-i"><Icon name={glyphOf(routines[0].emoji)} /></span>
+              <div className="grow">
+                <div className="tt">{t(DAYN[d])}</div>
+                <div className="ss">{label} · {exCount(totalEx)}</div>
+              </div>
+              <span className="tag acc">{t('Start')}</span>
+            </div>
+          })}
+        </div>
+      </> : !todayRoutines.length && (
+        <div className="muted small" style={{ marginTop: 8 }}>
+          {t('No days scheduled in your weekly plan yet.')}
+        </div>
+      )}
+    </> : <>
+      <div className="muted small" style={{ marginBottom: 10 }}>
+        {t('Pick any saved routine, regardless of the day of the week.')}
+      </div>
+      {S.routines.length > 0 ? (
+        <div className="list">
+          {S.routines.map(r => <div key={r.id} className="item" onClick={() => startFlow([r.id])}>
+            <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
+            <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
+            <span className="tag acc">{t('Start')}</span>
+          </div>)}
+        </div>
+      ) : (
+        <Button variant="primary" onClick={() => nav('/plan')}>{t('Build a plan first')}</Button>
+      )}
+      <div style={{ height: 14 }} />
+      <Button icon="shuffle" onClick={() => startFlow([])}>{t('Freestyle workout (pick as you go)')}</Button>
+    </>}
   </div>
 }
 

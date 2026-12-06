@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import Home from './Home.jsx'
+import Profile from './Profile.jsx'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.jsx', () => ({
-  starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
-  calendarSheet: vi.fn(), startFlow: vi.fn(), bwDeltaColor: () => '',
+  starterPlanSheet: vi.fn(), bwSheet: vi.fn(), goalSheet: vi.fn(), heightSheet: vi.fn(),
+  profileInfoSheet: vi.fn(), dayOverrideSheet: vi.fn(), calendarSheet: vi.fn(),
+  startFlow: vi.fn(), weighInsSheet: vi.fn(), bwDeltaColor: () => '',
 }))
 
 let host, root
@@ -20,28 +22,19 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => root.unmount()); host.remove() })
 
-const mountWith = showWeightCard => {
-  useStore.setState(s => ({
-    S: { ...s.S, routines: [], workouts: [], bodyweight: [], dayPlan: {}, week: {}, active: null, showWeightCard },
-    user: null,
-  }))
-  act(() => root.render(<Home />))
-}
-const weightHeading = () => [...host.querySelectorAll('h2')].find(el => el.textContent === 'Body weight')
+describe('Profile body-weight & BMI placement', () => {
+  it('keeps the body-weight card out of Home and shows it inside Profile', () => {
+    useStore.setState(s => ({
+      S: { ...s.S, routines: [], workouts: [], bodyweight: [{ d: '2026-12-05', w: 143.5 }], dayPlan: {}, week: {}, active: null, heightCm: 180 },
+      user: null,
+    }))
+    act(() => root.render(<Home />))
+    expect([...host.querySelectorAll('h2')].find(el => el.textContent === 'Body weight')).toBeFalsy()
 
-describe('Home body-weight card preference', () => {
-  it('shows the card for legacy profiles without the preference', () => {
-    mountWith(undefined)
-    expect(weightHeading()).toBeTruthy()
-  })
-
-  it('shows the card when enabled', () => {
-    mountWith(true)
-    expect(weightHeading()).toBeTruthy()
-  })
-
-  it('hides only the Home card when disabled', () => {
-    mountWith(false)
-    expect(weightHeading()).toBeFalsy()
+    act(() => root.render(<Profile />))
+    const headings = [...host.querySelectorAll('h2')].map(el => el.textContent)
+    expect(headings).toContain('Personal info')
+    expect(headings).toContain('Body weight')
+    expect(headings).toContain('BMI')
   })
 })

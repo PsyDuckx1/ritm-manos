@@ -227,23 +227,64 @@ function WeightInput({ value, setValue, unit }) {
 }
 
 /* ============================ body weight ============================ */
-function BwSheet({ required, onDone, close }) {
+const sortBodyweight = list => list.sort((a, b) => (a.d !== b.d ? (a.d < b.d ? -1 : 1) : (a.t || 0) - (b.t || 0)))
+
+function BwSheet({ required, onDone, mode = 'log', recordNew = false, close }) {
   const st = useStore(s => s.S)
   const unit = st.unit
   const bw = lastBW(st)
   const [v, setV] = useState(bw ? bw.w : 70)
-  const save = () => {
-    const n = Math.round((v || 0) * 10) / 10
-    if (!n || n <= 0) { toast(t('Enter a valid weight')); return }
+  const [pendingWeight, setPendingWeight] = useState(null)
+
+  const commitWeight = (n, { append = false, replaceLast = false } = {}) => {
     update(s => {
       const iso = todayISO()
-      const ex = s.bodyweight.find(b => b.d === iso)
-      if (ex) { ex.w = n; ex.t = Date.now() } else s.bodyweight.push({ d: iso, w: n, t: Date.now() })
-      s.bodyweight.sort((a, b) => (a.d < b.d ? -1 : 1))
+      const now = Date.now()
+      if (append) {
+        const last = s.bodyweight[s.bodyweight.length - 1]
+        const ts = last && last.t >= now ? last.t + 1 : now
+        s.bodyweight.push({ d: iso, w: n, t: ts })
+      } else if (replaceLast && s.bodyweight.length) {
+        s.bodyweight[s.bodyweight.length - 1].w = n
+        s.bodyweight[s.bodyweight.length - 1].t = now
+      } else {
+        const ex = s.bodyweight.find(b => b.d === iso)
+        if (ex) { ex.w = n; ex.t = now } else s.bodyweight.push({ d: iso, w: n, t: now })
+      }
+      sortBodyweight(s.bodyweight)
     })
     close()
     if (onDone) onDone(n); else toast(t('Weight saved'))
   }
+
+  const save = () => {
+    const n = Math.round((v || 0) * 10) / 10
+    if (!n || n <= 0) { toast(t('Enter a valid weight')); return }
+    if (mode === 'edit' && bw && Math.abs(n - bw.w) >= 0.05) {
+      setPendingWeight(n)
+      return
+    }
+    commitWeight(n, { append: recordNew, replaceLast: mode === 'edit' })
+  }
+
+  if (pendingWeight != null && bw) {
+    return <>
+      <h3>{t('Register new weight?')}</h3>
+      <div className="muted small" style={{ marginBottom: 14, lineHeight: 1.5 }}>
+        {t('You changed your weight from {0} to {1}. Keep the previous weight in history and register this as a new weigh-in?', fmtNum(bw.w) + ' ' + unit, fmtNum(pendingWeight) + ' ' + unit)}
+      </div>
+      <Button variant="primary" icon="plus" onClick={() => commitWeight(pendingWeight, { append: true })}>
+        {t('Yes, register new weight')}
+      </Button>
+      <div style={{ height: 8 }} />
+      <Button onClick={() => commitWeight(pendingWeight, { replaceLast: true })}>
+        {t('No, just fix current weight')}
+      </Button>
+      <div style={{ height: 8 }} />
+      <Button variant="ghost" onClick={() => setPendingWeight(null)}>{t('Cancel')}</Button>
+    </>
+  }
+
   const recent = [...st.bodyweight].reverse().slice(0, 3)
   return <>
     {/* This sheet opens `locked` — swipe/backdrop/Escape/Android-back all no-op on it (see
@@ -257,7 +298,7 @@ function BwSheet({ required, onDone, close }) {
           <h3 style={{ marginBottom: 0 }}>{t('Quick check-in')}</h3>
           <button className="iconbtn" aria-label={t('Cancel')} onClick={() => close()}><Icon name="xmark" /></button>
         </div>
-      : <h3>{t('Log body weight')}</h3>}
+      : <h3>{mode === 'edit' ? t('Edit body weight') : recordNew ? t('Register new weight') : t('Log body weight')}</h3>}
     <div className="muted small">{required ? t('Slide or tap to set your weight — tracked before every workout so your curve stays honest.') : t('Today') + ', ' + fmtDate(todayISO(), true)}</div>
     <WeightInput value={v} setValue={setV} unit={unit} />
     <div style={{ height: 14 }} />
@@ -269,10 +310,10 @@ function BwSheet({ required, onDone, close }) {
     {!required && recent.length > 0 && <>
       <h4 className="sec">{t('Recent weigh-ins')}</h4>
       <div className="list" style={{ gap: 0 }}>
-        {recent.map(b => <WeighInRow key={b.d} b={b} unit={unit} />)}
+        {recent.map((b, idx) => <WeighInRow key={b.t || `${b.d}-${idx}`} b={b} unit={unit} />)}
       </div>
       {st.bodyweight.length > recent.length && <div className="row" style={{ justifyContent: 'flex-end', marginTop: 6 }}>
-        <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>{t('All weigh-ins')}</Button>
+        <Button size="sm" variant="ghost" trailingIcon="chevronRight" onClick={weighInsSheet}>{t('Weight history')}</Button>
       </div>}
     </>}
   </>
@@ -287,7 +328,9 @@ export function bwSheet(opts = {}) {
 // stray tap on one of its trash buttons took a past weigh-in with nothing to bring it back. The log
 // sheet's three are the ones just typed, where taking back a typo in one tap is the point.
 function WeighInRow({ b, unit, confirm = false }) {
-  const delEntry = () => update(s => { s.bodyweight = s.bodyweight.filter(x => x.d !== b.d) })
+  const delEntry = () => update(s => {
+    s.bodyweight = s.bodyweight.filter(x => (b.t != null && x.t != null ? x.t !== b.t : !(x.d === b.d && x.w === b.w)))
+  })
   const ask = () => confirmSheet({
     title: t('Delete weigh-in?'), message: `${fmtDate(b.d, true)} · ${fmtNum(b.w)} ${unit}`,
     confirmText: t('Delete'), danger: true, onConfirm: delEntry,
@@ -334,7 +377,7 @@ function WeighIns() {
             <span className="muted" style={{ whiteSpace: 'nowrap' }}>{t('Average {0}', fmtNum(w.avg) + ' ' + st.unit)}</span>
           </span>
         </div>
-        <div className="list" style={{ gap: 0 }}>{w.entries.map(b => <WeighInRow key={b.d} b={b} unit={st.unit} confirm />)}</div>
+        <div className="list" style={{ gap: 0 }}>{w.entries.map((b, idx) => <WeighInRow key={b.t || `${b.d}-${idx}`} b={b} unit={st.unit} confirm />)}</div>
       </div>
     })}
   </>
@@ -659,6 +702,117 @@ function GoalSheet({ close }) {
   </>
 }
 export const goalSheet = () => ui().openSheet(close => <GoalSheet close={close} />)
+
+/* ============================ height (BMI) ============================ */
+function HeightSheet({ close }) {
+  const st = S()
+  const current = st.heightCm ?? st.coach?.profile?.heightCm ?? ''
+  const [v, setV] = useState(current ? String(Math.round(current)) : '')
+  const save = () => {
+    const n = Math.round(Number(String(v).replace(',', '.')))
+    if (!Number.isFinite(n) || n < 80 || n > 250) { toast(t('Enter a valid height (80–250 cm)')); return }
+    update(s => {
+      s.heightCm = n
+      if (s.coach?.profile) s.coach.profile.heightCm = n
+    })
+    close()
+    toast(t('Height saved: {0} cm', n))
+  }
+  return <>
+    <h3>{t('Height')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('Enter your height to calculate your BMI.')}</div>
+    <input
+      className="input"
+      type="number"
+      inputMode="numeric"
+      min={80}
+      max={250}
+      placeholder={t('Height (cm)')}
+      value={v}
+      onChange={e => setV(e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter') save() }}
+      autoFocus
+    />
+    <div style={{ height: 14 }} />
+    <Button variant="primary" onClick={save}>{t('Save height')}</Button>
+    {!!current && <>
+      <div style={{ height: 8 }} />
+      <Button variant="danger" onClick={() => {
+        update(s => {
+          s.heightCm = null
+          if (s.coach?.profile && 'heightCm' in s.coach.profile) delete s.coach.profile.heightCm
+        })
+        close()
+        toast(t('Height removed'))
+      }}>{t('Remove height')}</Button>
+    </>}
+  </>
+}
+export const heightSheet = () => ui().openSheet(close => <HeightSheet close={close} />)
+
+/* ============================ profile info ============================ */
+function ProfileInfoSheet({ close }) {
+  const st = S()
+  const [name, setName] = useState(st.displayName || '')
+  const [age, setAge] = useState(st.age ?? st.coach?.profile?.age ?? '')
+  const [height, setHeight] = useState(st.heightCm ?? st.coach?.profile?.heightCm ?? '')
+  const [body, setBody] = useState(st.body === 'female' ? 'female' : 'male')
+
+  const save = () => {
+    const cleanName = name.trim().slice(0, 40)
+    const ageRaw = String(age).trim()
+    const ageNum = ageRaw ? Math.round(Number(ageRaw)) : null
+    if (ageRaw && (!Number.isFinite(ageNum) || ageNum < 10 || ageNum > 120)) {
+      toast(t('Enter a valid age (10–120)'))
+      return
+    }
+    const hRaw = String(height).trim()
+    const hNum = hRaw ? Math.round(Number(hRaw.replace(',', '.'))) : null
+    if (hRaw && (!Number.isFinite(hNum) || hNum < 80 || hNum > 250)) {
+      toast(t('Enter a valid height (80–250 cm)'))
+      return
+    }
+    update(s => {
+      s.displayName = cleanName
+      s.age = ageNum
+      s.heightCm = hNum
+      s.body = body
+      if (s.coach?.profile) {
+        if (ageNum != null) s.coach.profile.age = ageNum; else delete s.coach.profile.age
+        if (hNum != null) s.coach.profile.heightCm = hNum; else delete s.coach.profile.heightCm
+      }
+    })
+    close()
+    toast(t('Profile saved'))
+  }
+
+  return <>
+    <h3>{t('Personal info')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('Your body metrics, weight and BMI')}</div>
+    <label className="small muted" style={{ display: 'block', marginBottom: 4 }}>{t('Name')}</label>
+    <input className="input" type="text" placeholder={t('Your name')} value={name} onChange={e => setName(e.target.value)} maxLength={40} />
+    <div style={{ height: 10 }} />
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+      <div>
+        <label className="small muted" style={{ display: 'block', marginBottom: 4 }}>{t('Age')}</label>
+        <input className="input" type="number" inputMode="numeric" min={10} max={120} placeholder="25" value={age} onChange={e => setAge(e.target.value)} />
+      </div>
+      <div>
+        <label className="small muted" style={{ display: 'block', marginBottom: 4 }}>{t('Height (cm)')}</label>
+        <input className="input" type="number" inputMode="numeric" min={80} max={250} placeholder="175" value={height} onChange={e => setHeight(e.target.value)} />
+      </div>
+    </div>
+    <div style={{ height: 10 }} />
+    <label className="small muted" style={{ display: 'block', marginBottom: 6 }}>{t('Body')}</label>
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      <Button variant={body === 'male' ? 'primary' : undefined} onClick={() => setBody('male')}>{t('Male')}</Button>
+      <Button variant={body === 'female' ? 'primary' : undefined} onClick={() => setBody('female')}>{t('Female')}</Button>
+    </div>
+    <div style={{ height: 14 }} />
+    <Button variant="primary" onClick={save}>{t('Save')}</Button>
+  </>
+}
+export const profileInfoSheet = () => ui().openSheet(close => <ProfileInfoSheet close={close} />)
 
 /* ============================ plate loading ============================ */
 // One editor for every place an exercise's loading shows up (exercise detail, exercise config,
@@ -2168,9 +2322,8 @@ export function WorkoutRow({ w, onClick }) {
 // `routineIds` accepts `string | string[] | null` — `[r.id]` for one routine,
 // `effectiveRoutineIds(...)` for today's planned session, `[]` / null for explicit freestyle.
 export function startFlow(routineIds) {
-  // The weigh-in is a setting (Settings → During a workout, issue #137): off goes straight
-  // into the session with no body weight on it, same as "Start without weighing in".
-  if (S().weighIn === false) { beginWorkout(routineIds, null); return }
+  // Weigh-in prompt before starting is off by default; weight tracking lives in Profile.
+  if (S().weighIn !== true) { beginWorkout(routineIds, null); return }
   bwSheet({ required: true, onDone: bw => beginWorkout(routineIds, bw) })
 }
 export function beginWorkout(routineIds, bw) {

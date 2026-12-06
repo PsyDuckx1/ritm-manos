@@ -29,11 +29,6 @@ export default function TabBar({ onStart }) {
   const on = k => cur === k || (cur === 'history' && k === 'stats') || (cur === 'settings' && k === 'home') || (cur === 'muscles' && k === 'library') || (cur === 'structural-balance' && k === 'stats')
 
   const startWorkout = () => {
-    if (!S.active) {
-      // A weekday can hold several routines; start the combined session if any of them has
-      // exercises, otherwise fall through to the picker.
-      if (effectiveRoutines(S, todayISO()).some(r => r.ex.length)) { onStart(effectiveRoutineIds(S, todayISO())); return }
-    }
     nav('/workout')
   }
 
@@ -51,7 +46,7 @@ export default function TabBar({ onStart }) {
       </button>}
       <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => nav('/stats')} />
       <Tab active={on('library')} icon="list" label={t('Exercises')} onClick={() => nav('/library')} />
-      <Tab active={on('nutrition')} icon="nutrition" label={t('Nutrition')} onClick={() => nav('/nutrition')} />
+      <Tab active={on('profile')} icon="personCircle" label={t('Profile')} onClick={() => nav('/profile')} />
     </nav>
     {coachLocal?.mode !== 'off' && cur !== 'assistant' && cur !== 'protection' && !cur.startsWith('coach') && <button className="ritm-assistant-launcher" onClick={() => nav('/assistant')} aria-label={t('Open assistant')} title={t('Open assistant')}>
       <span className="ritm-assistant-orb" aria-hidden="true" /><span className="ritm-assistant-launcher-label">AI</span>
